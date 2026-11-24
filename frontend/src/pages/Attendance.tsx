@@ -123,7 +123,7 @@ export default function Attendance() {
       <>
         {back}
         <section className="card">
-          <LoadError message={error} onRetry={reload} />
+          <LoadError heading message={error} onRetry={reload} />
         </section>
       </>
     );

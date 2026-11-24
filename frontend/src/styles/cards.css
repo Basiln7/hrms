@@ -4,8 +4,9 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: 20px;
+  padding: 22px;
   min-width: 0;
+  box-shadow: var(--card-shadow);
 }
 
 .card-head {
@@ -23,11 +24,11 @@
 
 .card-title {
   font-size: 18px;
-  font-weight: 620;
+  font-weight: 700;
 }
 
 .card-sub {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   margin-top: 3px;
 }
@@ -39,9 +40,9 @@
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 12px;
   color: color-mix(in srgb, var(--tone, var(--text-2)) 65%, var(--text));
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
 }
 
 .link {
@@ -61,7 +62,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
   align-items: start;
 }
 
@@ -74,7 +75,7 @@
 
 .stack {
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 /* A person's name beside their avatar, at the top of a card. */
@@ -94,8 +95,8 @@
   display: block;
   font-family: var(--font-display);
   font-size: 19px;
-  font-weight: 620;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
@@ -165,7 +166,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: 17px;
-  font-weight: 620;
+  font-weight: 700;
 }
 
 .empty span {
@@ -233,11 +234,11 @@
   border-radius: 5px;
 }
 
-.swatch[data-kind='dark'] { background: #171821; }
-.swatch[data-kind='dark'] i { background: #21222d; }
-.swatch[data-kind='light'] { background: #eef2f1; }
+.swatch[data-kind='dark'] { background: #0b1120; }
+.swatch[data-kind='dark'] i { background: #141d2f; box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.16); }
+.swatch[data-kind='light'] { background: #f1f5f9; }
 .swatch[data-kind='light'] i { background: #ffffff; }
-.swatch[data-kind='system'] { background: linear-gradient(110deg, #171821 50%, #eef2f1 50%); }
-.swatch[data-kind='system'] i:first-child { background: #21222d; }
+.swatch[data-kind='system'] { background: linear-gradient(110deg, #0b1120 50%, #f1f5f9 50%); }
+.swatch[data-kind='system'] i:first-child { background: #141d2f; }
 .swatch[data-kind='system'] i:last-child { background: #ffffff; }
-.swatch i:first-child { box-shadow: inset 0 9px 0 -3px #a9dfd8; }
+.swatch i:first-child { box-shadow: inset 0 9px 0 -3px #2563eb; }

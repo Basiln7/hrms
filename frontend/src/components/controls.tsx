@@ -13,7 +13,7 @@ export function Brand() {
     <div className="brand">
       <BrandMark />
       <span className="brand-name">
-        Delta<small>HRMS</small>
+        Delta<small>Human Resources</small>
       </span>
     </div>
   );

@@ -44,7 +44,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = resolved;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#171821' : '#eef2f1');
+      ?.setAttribute('content', resolved === 'dark' ? '#0f172a' : '#ffffff');
   }, [resolved]);
 
   const value = useMemo<ThemeCtx>(() => {

@@ -442,6 +442,10 @@ describe.skipIf(!reachable)('QA attack checks', () => {
       expect((await list(`?to=${addDays(MON, -1)}`)).total).toBe(0);
       expect((await list('?page=99')).items).toEqual([]);
       expect((await admin.get('/audit?area=everything')).status).toBe(400);
+      // Dates the wrong way round are refused in words, not answered with an empty log.
+      const backwards = await admin.get<{ error: string }>('/audit?from=2026-12-07&to=2026-12-01');
+      expect([backwards.status, backwards.body.error]).toEqual([422, 'The last day cannot be before the first.']);
+      expect((await admin.get('/audit?from=2026-12-07&to=2026-12-07')).status).toBe(200);
       expect((await admin.get('/audit?actorId=someone')).status).toBe(400);
     });
 

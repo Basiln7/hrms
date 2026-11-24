@@ -1,13 +1,13 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarCheck, CalendarClock, CalendarRange, ClipboardList, FileSpreadsheet, House, Inbox, LayoutDashboard, LogOut, Megaphone, PanelLeftClose, PanelLeftOpen, Plane, ScrollText, Settings, SlidersHorizontal, TreePalm, Users, UsersRound, WifiOff, type LucideIcon } from 'lucide-react';
+import { Building2, CalendarCheck, CalendarClock, CalendarRange, ClipboardList, FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Plane, ScrollText, Settings, SlidersHorizontal, TreePalm, Users, UsersRound, WifiOff, type LucideIcon } from 'lucide-react';
 import type { PermissionId } from '@delta-hrms/shared';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useMe } from '../context/AuthContext';
 import { readJson, writeJson } from '../lib/storage';
 import { Brand } from './controls';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Topbar } from './Topbar';
-import { keepFocusInside } from './ui';
+import { Avatar, keepFocusInside } from './ui';
 
 const COLLAPSE_KEY = 'delta.hrms.sidebar.collapsed';
 
@@ -32,7 +32,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'Me',
     items: [
-      { to: '/', label: 'Home', icon: House, end: true },
+      { to: '/', label: 'Dashboard', icon: LayoutGrid, end: true },
       { to: '/attendance', label: 'Attendance', icon: CalendarCheck },
       { to: '/leave', label: 'Leave', icon: Plane, end: true },
       { to: '/holidays', label: 'Holidays', icon: TreePalm },
@@ -68,8 +68,23 @@ const NAV: { group: string; items: NavItem[] }[] = [
   },
 ];
 
+/** Pages that are in no menu, and the name the top bar gives them. */
+const ELSEWHERE: [string, string][] = [['/profile', 'My profile']];
+
+/** The name of the section an address belongs to: the menu entry whose address it starts with, the longest one. */
+function sectionOf(pathname: string): string {
+  let best: [string, string] | null = null;
+  for (const entry of [...NAV.flatMap(({ items }) => items.map((item): [string, string] => [item.to, item.label])), ...ELSEWHERE]) {
+    const [to] = entry;
+    const within = to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
+    if (within && (!best || to.length > best[0].length)) best = entry;
+  }
+  return best?.[1] ?? 'Dashboard';
+}
+
 export function Layout() {
   const { logout, can, offline, approvalsWaiting, unreadAnnouncements } = useAuth();
+  const { employee, company } = useMe();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => readJson(COLLAPSE_KEY, false));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -101,6 +116,10 @@ export function Layout() {
       return !c;
     });
 
+  // A manager reaches a person's page from their team, not from a list of everyone.
+  const section = sectionOf(location.pathname);
+  const crumb = section === 'Employees' && !can('employees.viewAll') ? 'My team' : section;
+
   const groups = NAV.map(({ group, items }) => ({ group, items: items.filter((item) => (!item.permission || can(item.permission)) && (!item.anyOf || item.anyOf.some(can))) })).filter((g) => g.items.length > 0);
 
   return (
@@ -118,6 +137,15 @@ export function Layout() {
       </a>
       <aside className="sidebar" aria-label="Main navigation" ref={sidebarRef}>
         <Brand />
+        <div className="side-company" title={collapsed ? company.name : undefined}>
+          <span className="side-company-icon" aria-hidden="true">
+            <Building2 size={18} />
+          </span>
+          <span className="side-company-text">
+            <b>{company.name || 'Your company'}</b>
+            <small>{company.timeZone}</small>
+          </span>
+        </div>
         <nav className="nav">
           {groups.map(({ group, items }) => (
             <Fragment key={group}>
@@ -140,13 +168,15 @@ export function Layout() {
           ))}
         </nav>
         <div className="side-foot">
-          <button type="button" className="nav-link only-desktop" onClick={toggleCollapsed} title={collapsed ? 'Expand sidebar' : undefined} aria-pressed={collapsed}>
-            {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-            <span>Collapse</span>
-          </button>
-          <button type="button" className="nav-link" onClick={() => void logout()} title={collapsed ? 'Sign out' : undefined}>
-            <LogOut size={19} />
-            <span>Sign out</span>
+          <NavLink to="/profile" className="side-user" aria-label={`My profile: ${employee.name}, ${employee.role}`} title={collapsed ? employee.name : undefined}>
+            <Avatar name={employee.name} size={38} />
+            <span className="side-user-text">
+              <b>{employee.name}</b>
+              <small>{employee.role}</small>
+            </span>
+          </NavLink>
+          <button type="button" className="icon-btn" onClick={() => void logout()} aria-label="Sign out" title="Sign out">
+            <LogOut size={18} />
           </button>
         </div>
       </aside>
@@ -159,7 +189,7 @@ export function Layout() {
             The server cannot be reached. Trying again…
           </div>
         )}
-        <Topbar onMenu={() => setMobileOpen(true)} />
+        <Topbar onMenu={() => setMobileOpen(true)} collapsed={collapsed} onCollapse={toggleCollapsed} crumb={crumb} />
         <main className="content" id="main" tabIndex={-1}>
           <div className="page" key={location.pathname}>
             {/* Keyed by address, so moving to another page clears a page that failed. */}

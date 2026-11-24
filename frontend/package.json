@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@delta-hrms/shared": "*",
-    "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@fontsource-variable/figtree": "5.3.0",
     "lucide-react": "1.73.0",
     "react": "19.3.1",

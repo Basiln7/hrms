@@ -52,7 +52,7 @@ export default function EmployeeDetail() {
       <>
         {back}
         <section className="card">
-          <LoadError message={person.error} onRetry={person.reload} />
+          <LoadError heading message={person.error} onRetry={person.reload} />
         </section>
       </>
     );

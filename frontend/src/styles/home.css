@@ -1,51 +1,241 @@
-/* ---------- Home: today, this month, recent days ---------- */
+/* ---------- Dashboard: greeting, today, this month, recent days ---------- */
 
-/* The one large button on the page: people check in from their phone. */
-.btn.lg {
-  height: 52px;
-  padding: 0 22px;
-  font-size: 16px;
-  border-radius: 14px;
+/*
+ * Two columns on a wide screen: the greeting and everything else on the left, today on the
+ * right, from the top. The side column spans both rows, and only the second row may stretch,
+ * so the greeting keeps its own height however tall today is.
+ * In the page it reads greeting, today, the rest, which is the order a narrow screen shows.
+ */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 392px);
+  grid-template-rows: auto 1fr;
+  gap: 20px;
+  align-items: start;
 }
 
-.today-status {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.home > .hero {
+  grid-column: 1;
+  grid-row: 1;
 }
 
-.today-status .state-icon {
-  flex: none;
-  width: 44px;
-  height: 44px;
+.home-side {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.home-main {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.home-side,
+.home-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Two cards side by side where there is room for both, one under the other where there is not. */
+.home-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.home-pair:empty {
+  display: none;
+}
+
+/* The greeting: the accent as a banner, with two pale discs for depth. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 30px 32px 32px;
+  border-radius: 22px;
+  color: #ffffff;
+  background: linear-gradient(115deg, var(--hero-from), var(--hero-to));
+  box-shadow: 0 16px 32px -26px var(--accent);
+}
+
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hero::before {
+  width: 360px;
+  height: 360px;
+  right: 110px;
+  top: -70px;
+}
+
+.hero::after {
+  width: 300px;
+  height: 300px;
+  right: -80px;
+  top: -150px;
+}
+
+.hero-date {
+  font-size: 15px;
+  font-weight: 560;
+  color: #ffffff;
+}
+
+.hero h1 {
+  margin: 8px 0 10px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.hero-sub {
+  max-width: 54ch;
+  font-size: 15.5px;
+  color: #ffffff;
+}
+
+/* ---------- Today ---------- */
+
+.today .card-head {
+  margin-bottom: 6px;
+}
+
+.today .card-title {
+  font-size: 20px;
+}
+
+/* The time now, on the clock of the place they work. */
+.today-clock {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.today-clock small {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+
+/*
+ * The round button. The ring is one conic gradient: the part of the day done, in the dial's
+ * colour, then the track. The face inside is the button itself.
+ */
+.dial {
+  --dial: var(--tone, var(--accent));
+  --ink: color-mix(in srgb, var(--dial) 62%, var(--text));
+  position: relative;
+  width: 204px;
+  aspect-ratio: 1;
+  margin: 18px auto 0;
   display: grid;
   place-items: center;
-  border-radius: 13px;
-  color: color-mix(in srgb, var(--tone, var(--text-2)) 65%, var(--text));
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border-radius: 50%;
+  background: conic-gradient(var(--dial) calc(var(--p, 0) * 1turn), var(--track) 0);
+  box-shadow: 0 0 48px -20px color-mix(in srgb, var(--dial) 55%, transparent);
 }
 
-.today-status b {
+/* The gap between the ring and the face. */
+.dial::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.dial-face {
+  position: relative;
+  width: 168px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--dial) 28%, var(--line));
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--dial) 16%, var(--inset)), var(--inset) 72%);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s,
+    filter 0.2s;
+}
+
+button.dial-face:hover {
+  transform: scale(1.025);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--dial) 12%, transparent);
+}
+
+button.dial-face:active {
+  transform: scale(0.985);
+}
+
+button.dial-face:disabled {
+  cursor: progress;
+  filter: saturate(0.6);
+  transform: none;
+}
+
+/* While the day is running the glow breathes, slowly and only a little. */
+.dial[data-moving='true'] {
+  animation: breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 54px -16px color-mix(in srgb, var(--dial) 68%, transparent);
+  }
+}
+
+.today-words {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  text-align: center;
+}
+
+.today-headline {
   font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 640;
+  font-size: 21px;
+  font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  color: color-mix(in srgb, var(--tone, var(--text-2)) 62%, var(--text));
 }
 
 .today-lines {
   display: grid;
-  gap: 5px;
-  margin-top: 12px;
-  max-width: 64ch;
+  gap: 4px;
+  max-width: 44ch;
+  font-size: 13.5px;
   color: var(--text-2);
 }
 
-.today-lines p:first-child {
-  color: var(--text);
-}
-
 .today-flags {
+  justify-content: center;
   margin-top: 12px;
 }
 
@@ -53,8 +243,9 @@
 .timer {
   display: grid;
   gap: 12px;
-  margin-top: 18px;
-  padding: 16px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--inset);
 }
@@ -62,15 +253,16 @@
 .timer-main {
   display: flex;
   align-items: baseline;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 4px 10px;
 }
 
 .timer-digits {
-  font-family: var(--font-display);
-  font-size: 46px;
-  font-weight: 640;
-  letter-spacing: -0.02em;
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -113,7 +305,7 @@
   height: 100%;
   width: calc(var(--p) * 100%);
   border-radius: inherit;
-  background: var(--accent-text);
+  background: var(--green);
   transition: width 0.4s var(--ease);
 }
 
@@ -154,11 +346,67 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The two times recorded for the day, side by side. */
+.punches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.punches > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--inset);
+}
+
+.punches dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.punches > div:first-child dt svg {
+  color: var(--amber);
+}
+
+.punches > div:last-child dt svg {
+  color: var(--red);
+}
+
+.punches dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.punches dd .none {
+  font-size: 14.5px;
+  font-weight: 550;
+  color: var(--text-3);
+}
+
 .today-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 14px;
+}
+
+.today-actions .btn {
+  flex: 1 1 0;
+}
+
+.today .today-more {
+  text-align: center;
 }
 
 /* What a check-out will mean, read before it is confirmed. */
@@ -180,11 +428,13 @@
   background: color-mix(in srgb, var(--amber) 14%, transparent);
 }
 
-/* This month in numbers: three across, and the last one (a length of time) takes what is left of its row. */
+/* ---------- A period in numbers ---------- */
+
+/* Three across, and the last one (a length of time) takes what is left of its row. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin: 0;
 }
 
@@ -192,27 +442,40 @@
   grid-column: span 2;
 }
 
+/* In the page a tile reads label then number; on screen the icon and the number come first, as on a dial. */
 .tiles > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--inset);
 }
 
 .tiles dt {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-3);
+  order: 2;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text-2);
 }
 
 .tiles dd {
-  margin: 4px 0 0;
+  order: 1;
+  display: grid;
+  gap: 12px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 23px;
-  font-weight: 640;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
+}
+
+.tiles dd b {
+  font-weight: inherit;
 }
 
 .tiles dd small {
@@ -223,10 +486,69 @@
   color: var(--text-2);
 }
 
+.tile-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: color-mix(in srgb, var(--tone) 82%, var(--text));
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+}
+
+/* Inside a card the tiles are a summary above something larger, so they stay low: the icon stands to the left of its number. */
+.tiles > div:has(.tile-icon) {
+  position: relative;
+  justify-content: center;
+  min-height: 72px;
+  padding: 12px 16px 12px 70px;
+}
+
+.tiles > div:has(.tile-icon) dd {
+  gap: 0;
+  font-size: 24px;
+}
+
+.tiles > div:has(.tile-icon) .tile-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 .tiles-foot {
   margin-top: 12px;
   font-size: 12.5px;
   color: var(--text-3);
+}
+
+/* On the dashboard the month has no card around it: each number is a card of its own, on the page. */
+.month .card-head {
+  margin-bottom: 12px;
+  padding: 0 4px;
+}
+
+.month .tiles > div:has(.tile-icon) {
+  justify-content: flex-start;
+  padding: 20px 22px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.month .tiles > div:has(.tile-icon) dd {
+  gap: 12px;
+  font-size: 29px;
+}
+
+.month .tiles > div:has(.tile-icon) .tile-icon {
+  position: static;
+  transform: none;
+}
+
+.month .tiles-foot,
+.month > .muted {
+  padding: 0 4px;
 }
 
 .note.warn {
@@ -316,18 +638,69 @@
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .timer-digits {
-    font-size: 40px;
+/* In a narrow card (half the dashboard's width) a day takes two lines, as on a phone. */
+.home-pair .day-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.home-pair .day-list .badges {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.home-pair .day-list .day-times {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.home-pair .day-list .day-times:empty {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
-  .today-actions .btn {
-    flex: 1 1 100%;
+  .home > .hero,
+  .home-side,
+  .home-main {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 22px 20px 24px;
+    border-radius: 18px;
+  }
+  .hero h1 {
+    font-size: 26px;
+  }
+  .hero::before {
+    right: -40px;
+  }
+  .hero::after {
+    display: none;
+  }
+  .dial {
+    width: 188px;
+  }
+  .dial-face {
+    width: 154px;
   }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tiles > div:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+  .month .tiles > div:has(.tile-icon) {
+    padding: 16px;
+  }
+  .month .tiles > div:has(.tile-icon) dd {
+    font-size: 25px;
   }
   /* The date and the hours on one line, the status and the times beneath. */
   .day-row {

@@ -2,12 +2,15 @@ import { CircleAlert, Copy, Check } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { Modal } from './ui';
 
-/** Shown where something could not be loaded: the reason, and another try. */
-export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+/**
+ * Shown where something could not be loaded: the reason, and another try. With `heading` the
+ * reason is the screen's main heading, for a page that has nothing else to show.
+ */
+export function LoadError({ message, onRetry, heading = false }: { message: string; onRetry: () => void; heading?: boolean }) {
   return (
     <div className="load-error" role="alert">
       <CircleAlert size={26} />
-      <span>{message}</span>
+      {heading ? <h1>{message}</h1> : <span>{message}</span>}
       <button type="button" className="btn ghost sm" onClick={onRetry}>
         Try again
       </button>

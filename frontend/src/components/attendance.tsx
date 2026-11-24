@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { CalendarDays, CalendarOff, CircleCheck, CircleMinus, CircleSlash, CircleX, Clock, ClockAlert, Coffee, Contrast, Timer, TreePalm, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CalendarDays, CalendarOff, CalendarX, CircleCheck, CircleMinus, CircleSlash, CircleX, Clock, ClockAlert, Coffee, Contrast, Timer, TreePalm, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { flagWords, formatMinutes, HOLIDAY_TYPE_INFO, localParts, STATUS_LABEL, type DayResult, type DayStatus, type HolidayType, type PeriodSummary, type Tone } from '@delta-hrms/shared';
 import { dayCount, shortDay } from '../lib/format';
-import { Badge } from './ui';
+import { Badge, tone } from './ui';
 
 /*
  * How attendance looks, in one place. A status is always its word, an icon and a colour
@@ -77,36 +77,67 @@ export function Duration({ minutes }: { minutes: number }) {
  * A period in numbers. Every one of them is the engine's own addition over the days
  * (`summarize` in shared), sent by the API: nothing is counted in the browser.
  */
+/** Each number sits under an icon in its own colour. The label is what names it: the icon and the colour only help the eye find it again. */
 export function SummaryTiles({ summary }: { summary: PeriodSummary }) {
   return (
     <dl className="tiles">
-      <div>
+      <div style={tone('var(--green)')}>
         <dt>Present</dt>
-        <dd>{dayCount(summary.presentDays)}</dd>
-      </div>
-      <div>
-        <dt>Half-days</dt>
-        <dd>{dayCount(summary.halfDays)}</dd>
-      </div>
-      <div>
-        <dt>Leave</dt>
         <dd>
-          {dayCount(summary.leaveDays)}
-          {summary.unpaidLeaveDays > 0 && <small> {dayCount(summary.unpaidLeaveDays)} unpaid</small>}
+          <span className="tile-icon" aria-hidden="true">
+            <CalendarCheck size={19} />
+          </span>
+          <b>{dayCount(summary.presentDays)}</b>
         </dd>
       </div>
-      <div>
+      <div style={tone('var(--orange)')}>
+        <dt>Half-days</dt>
+        <dd>
+          <span className="tile-icon" aria-hidden="true">
+            <Contrast size={19} />
+          </span>
+          <b>{dayCount(summary.halfDays)}</b>
+        </dd>
+      </div>
+      <div style={tone('var(--violet)')}>
+        <dt>Leave</dt>
+        <dd>
+          <span className="tile-icon" aria-hidden="true">
+            <TreePalm size={19} />
+          </span>
+          <b>
+            {dayCount(summary.leaveDays)}
+            {summary.unpaidLeaveDays > 0 && <small> {dayCount(summary.unpaidLeaveDays)} unpaid</small>}
+          </b>
+        </dd>
+      </div>
+      <div style={tone('var(--red)')}>
         <dt>Absent</dt>
-        <dd>{dayCount(summary.absentDays)}</dd>
+        <dd>
+          <span className="tile-icon" aria-hidden="true">
+            <CalendarX size={19} />
+          </span>
+          <b>{dayCount(summary.absentDays)}</b>
+        </dd>
       </div>
-      <div>
+      <div style={tone('var(--amber)')}>
         <dt>Late entries</dt>
-        <dd>{dayCount(summary.lateEntries)}</dd>
+        <dd>
+          <span className="tile-icon" aria-hidden="true">
+            <Clock size={19} />
+          </span>
+          <b>{dayCount(summary.lateEntries)}</b>
+        </dd>
       </div>
-      <div>
+      <div style={tone('var(--accent-text)')}>
         <dt>Time worked</dt>
         <dd>
-          <Duration minutes={summary.workedMinutes} />
+          <span className="tile-icon" aria-hidden="true">
+            <Timer size={19} />
+          </span>
+          <b>
+            <Duration minutes={summary.workedMinutes} />
+          </b>
         </dd>
       </div>
     </dl>

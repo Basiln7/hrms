@@ -194,7 +194,7 @@ export default function People({ team = false }: { team?: boolean }) {
             </table>
           </div>
         )}
-        {page && <Pager page={page.page} pages={pages} total={page.total} pageSize={page.pageSize} onPage={(n) => setFilter('page', n > 1 ? String(n) : '')} noun="people" />}
+        {page && <Pager page={page.page} pages={pages} total={page.total} pageSize={page.pageSize} onPage={(n) => setFilter('page', n > 1 ? String(n) : '')} noun="people" one="person" />}
       </section>
 
       {adding && (

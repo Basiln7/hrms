@@ -13,7 +13,7 @@ export function MonthCard({ month }: { month: MyDashboardPayload['month'] }) {
   const nothingYet = s.workingDays === 0 && s.workedMinutes === 0 && s.lateEntries === 0;
 
   return (
-    <section className="card" aria-labelledby="home-month">
+    <section className="month" aria-labelledby="home-month">
       <div className="card-head">
         <div>
           <h2 className="card-title" id="home-month">

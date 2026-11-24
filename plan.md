@@ -345,6 +345,7 @@ hrms/
 | D92 | Two colour rules differ from the CRM's tokens. `--text-3`, the faintest text, is deeper in the light theme and lighter in the dark one. And words written in a tone (a badge, an avatar's initials, the red of an error, the amber of a warning) use that tone deepened towards the text colour, 65 parts to 35; fills, dots and tints keep the tone itself (changed in Phase 10, from the browser pass) | At the CRM's values the faintest text measured 2.9 to 4.0 against the backgrounds here, and tone-on-tint words 2.9 to 4.3 in the light theme. The brief asks for an accessible interface; 4.5 is the usual minimum for text this size | Darker tones everywhere: the fills and tints would lose the family look for no gain |
 | D93 | The shell has a "Skip to the page" link as its first stop. On a phone the closed menu is hidden from the keyboard and from screen readers, and the open one takes the keyboard, keeps it and gives it back. Tabs are one component: the arrow keys, Home and End move between them and each is linked to what it shows. Every screen has one main heading (changed in Phase 10, from the browser pass) | Found by using the app with the keyboard alone: sixteen menu links before every page, a hidden menu that still took the Tab key, and tabs that were announced as tabs and did not behave as them | |
 | D94 | An index for a list ends with the order the list is shown in, so a page is read from the index and the rest is not touched. The audit log's "who did it" choices are read as the distinct values of an index, and its "part of the HRMS" filter is asked as ranges of action names (changed in Phase 10, from the scale check) | With 20,000 lines, a page of the audit log read and sorted all of them, and its filter list alone took 0.7 s. After: 22 ms for the page | |
+| D95 | **A new look, on the owner's request and after the screen they supplied, in a palette they then named: "clean, calm, and high-trust, anchored in cool blues and slate neutrals".** One blue is the accent (what is selected, what is pressed, where you are); the surfaces and the text are slate; green, amber and red are kept for what they mean and used for nothing else; shadows and glows are slight, and a button under the pointer goes a shade deeper, not brighter. The sidebar and the top bar are one frame and the page is a rounded panel inside it. The sidebar carries the company, the menu with the current page as a filled pill, and the signed-in person at its foot; the top bar says where you are and has a bell for unread announcements. The home page is called Dashboard: a greeting banner, today as one card around a round check-in and check-out button, and the month as tiles with an icon each. One typeface (Figtree) instead of two. Both themes are kept. This replaces the Delta CRM's colours (the first half of D92) and D18's flat shell and plain sign-in card; D92's rule for words in a tone, and D93, stand (added after Phase 10, 24 Nov 2026) | Asked for by the owner, with a screen of another Delta product as the model. Only what is on the screen changed: every number, sentence, button and rule is the one it was | The screen also showed things this HRMS does not have (a search box, payroll, a wallet, surveys, a helpdesk, location on each punch). None was drawn: a control that does nothing is fake functionality (rule 10). Each would be a feature to plan, not a style |
 
 ---
 
@@ -2353,3 +2354,109 @@ deactivated; with a wrong one, nothing about the account. That was looked at and
   people, and not many people at once.
 - Nothing in section 13.3's "Left for later" was added. The known limits are in the README.
 - **Still no git repository**, and questions 3, 4 and 5 in 13.4 are still open.
+
+### After Phase 10: a test round on request (24 Nov 2026)
+
+The owner asked for the whole HRMS to be run and tested again as every role, in more than one
+way and more than once. Nothing new was built. Four methods were used, each independent of
+the others.
+
+**How it was tested**
+
+| Method | What it did | Result |
+| --- | --- | --- |
+| The automated suite, three times in a row | Type-check, then all 610 tests (311 shared, 299 API including the 34 QA checks) | 610 of 610 each time; no test passed on one run and failed on another |
+| A black-box pass through the API | A script written for this round that knows only the addresses and the shapes in `shared/src/contract.ts`. It signs in as eight sample people across the four roles and works through sign-in, sessions, people, departments, schedules, attendance, corrections, leave, holidays, announcements, the overview, records, reports, the audit log and settings, on a throwaway database and **on the real clock** (the suite freezes its clock). Run in full three times, each on freshly loaded sample data | 722 checks. While it was being written it disagreed with the app 13 times: 12 were the script's own guesses (the API answers 422 with a field message where the script expected 409, and so on) and one was a finding (below). The last two full runs: 722 of 722 each |
+| The screens, by hand | Signed in through the real form as Employee, Manager, HR and Admin and used the app with real clicks and typing: check-in, a correction request, a leave request, both decided in the manager's inbox, a person added, a schedule created, a holiday added, an announcement posted, a day corrected by HR, the audit log filtered, settings changed. Every address opened as Employee, Manager and HR at desktop width (58 page loads, the ones a role may not see included), and all 22 pages as Admin at phone width with every tab on them. Also the forced change of a temporary password, and a session ended behind the app's back | No console errors, no sideways scrolling, no page shown to a role that should not see it. Three small findings (below) |
+| The production build | Built, started on an empty database, and the first-run setup done **in the browser** for the first time since Phase 1: an empty form, a wrong setup code, then the real one. All 18 pages opened on the new company | No errors and nothing blocked by the content policy |
+
+**Found and fixed**
+
+| # | What | Fix |
+| --- | --- | --- |
+| 1 | The audit log answered an empty list when "from" was after "to". Records and reports refuse that in words. An empty log reads as "nothing happened" | `listAudit` refuses it with the same message, and a QA test holds it |
+| 2 | The screen for a person who does not exist (or whom the caller may not see) had no main heading, on the person's page and on their attendance page. D93 says every screen has one | `LoadError` takes `heading`, and those two screens use it |
+| 3 | "Joined" on My profile showed `2025-04-15` where every other date reads "15 Apr 2025" | It goes through `dayDate` like the rest |
+| 4 | A list of one said "1–1 of 1 requests" | `Pager` says "request", "person", "day", "action" for one |
+
+After the fixes: type-check clean, the suite run again, and each fix looked at in the browser.
+
+**Seen and left as they are** (how it was designed, written down so nobody reports them twice)
+
+- The work timer on the home page counts whole minutes the way the check-out will, and its
+  seconds are the seconds of the clock's minute. Eight seconds after a check-in at 11:57:25
+  it reads 0:00:33.
+- Checking out while on a break closes the break at that moment. The history shows the
+  check-out and no separate "break ended" line.
+- On the overview, people who should be in by now and are not count under "Absent" while the
+  day is still running, with "Not in" beside each name (section 6.5).
+- A month's totals on the calendar count weekly offs and holidays for the whole month and
+  working days only once they can be counted, so "4 weekly offs" can stand beside "18
+  working days counted" before the month is over.
+- A Manager's department filter lists every department, including ones with nobody they can see.
+- Audit lines give some dates as `2026-11-23` and some in words.
+- Text links inside tables are 18 px tall at phone width. They are spaced apart by their rows.
+
+**Not done, or not verified**
+
+- Still no screen reader, still one browser (Chromium), and `npm audit` still not run.
+- The "Download CSV" buttons were still not clicked. The files were fetched by the script and
+  checked: type, byte-order mark, one line per record, and a name that looks like a formula
+  written so that a spreadsheet does not run it.
+- The real clock was mid-morning to early afternoon on a Tuesday. What happens around
+  midnight, at a month's end and across a year's end is covered only by the suite's frozen clock.
+- The black-box script lives outside the repository and was not added to it.
+
+### After Phase 10: a new look on request (24 Nov 2026)
+
+The owner sent a screen of another Delta product and asked for this HRMS to look like it:
+clean, modern, neat. Decision D95 says what changed and what was deliberately not copied.
+
+**What changed**
+
+- **Colours and type** (`tokens.css`): slate surfaces and one blue accent in the dark theme, a
+  white frame with a pale slate panel in the light one. (The first version of the day was
+  indigo on navy, as on the reference screen; the owner then asked for cool blues on slate.) The accent is now a filled colour with white
+  on it, where it was a pale tint with dark ink. One typeface, and the system's fixed-width
+  one for the clock and the stopwatch so the digits do not shift.
+- **The frame** (`Layout.tsx`, `Topbar.tsx`, `shell.css`): the company's card, the menu, and
+  the signed-in person's card (it leads to their profile, with sign-out beside it) in the
+  sidebar. In the top bar, one menu button (it folds the sidebar on a desk and opens the drawer
+  on a phone), "Home › page", a bell with the number of unread announcements, the theme
+  switch and the account menu. "Home" in the menu is now "Dashboard".
+- **The dashboard** (`Home.tsx`, `TodayCard.tsx`, `MonthCard.tsx`, `home.css`): a greeting
+  banner; today as a card with the time now, a round button for the one thing to do next
+  (check in, end break, check out), the state in words, the running timer, and the two times
+  recorded; the month as six tiles. On a wide screen today stands to the right from the top;
+  on a narrow one it comes straight after the greeting.
+- **Everything else** follows the tokens: cards, buttons, forms, tables, dialogs, the calendar,
+  the sign-in screens. The month's tiles on the Attendance page and in the one-person report
+  have the same icons, in a lower form.
+
+**What did not change**: the API, the shared rules, every permission, and every word the app
+says except the menu's "Home". The round button sends the same request the old buttons sent;
+the ring around it is the same fraction the progress bar reads out.
+
+**Tested**
+
+- Type-check clean, the production build made, and the suite run again (the suite does not
+  look at the screen; it shows nothing else moved).
+- By script, as Admin, at desk and at phone width: 28 pages and tabs each, in both themes.
+  Text contrast, names and labels, one main heading, no sideways scrolling. It found one
+  thing: the count on the selected menu entry was white on a tint of white (4.0:1). It is now
+  the accent on white. After that: nothing. The same check was run again after the palette
+  moved to blue and slate: nothing at either width, in either theme.
+- By eye: the dashboard in both themes at 1440, 1024 and 375 px; Attendance, Leave, Employees
+  and the new-schedule form; the folded sidebar; the phone's drawer; the sign-in screen.
+- The Today card through its states with real punches as the sample employee Sneha Iyer:
+  not checked in, working, on a break, working again. **She was left checked in**, so the
+  sample data shows one person at work.
+
+**Not done, or not verified**
+
+- Nothing from the reference screen that this HRMS has no feature for (see D95).
+- The banner's text is on a gradient, which the contrast script cannot measure. By
+  arithmetic white on it is 4.5:1 or better, at its lightest end and over the pale discs.
+- Looked at in one browser (Chromium), as before. No screen reader.
+- The colours named in the README's "Accessibility" section are rules, not values, and still
+  hold; the README was not changed.

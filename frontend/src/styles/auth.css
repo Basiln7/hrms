@@ -1,20 +1,25 @@
 /* ---------- Sign in, first-run setup, choosing a password ---------- */
 
+/* The page behind the card: the page colour, with the accent glowing faintly from two corners. */
 .auth {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 32px 20px;
-  background: var(--bg);
+  background:
+    radial-gradient(60vw 50vh at 12% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(50vw 45vh at 100% 108%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    var(--bg);
 }
 
 .auth-card {
   width: 100%;
   max-width: 428px;
-  padding: 30px 30px 26px;
-  border-radius: 20px;
+  padding: 32px 32px 28px;
+  border-radius: 22px;
   background: var(--surface);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 
 .auth-card.wide {
@@ -27,7 +32,7 @@
 
 .auth-card h1 {
   font-size: 27px;
-  font-weight: 680;
+  font-weight: 800;
 }
 
 .auth-card > p {

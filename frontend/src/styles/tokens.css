@@ -1,16 +1,24 @@
 /* ==========================================================================
    Delta HRMS — theme tokens
-   The same tokens as Delta CRM, so the two products look like one family.
-   [data-theme='dark'] and [data-theme='light'] swap the same names.
+   Cool blues on slate neutrals (plan.md, D95): calm, and plain about what matters.
+   [data-theme='dark'] and [data-theme='light'] swap the same names, so nothing outside
+   this file names a colour of its own.
 
-   One deliberate difference from the CRM: --text-3, the faintest text, is deeper in the
-   light theme and lighter in the dark one. It is used for small labels and table headings,
-   and at the CRM's values it fell short of 4.5:1 against every background here.
+   How the surfaces stack: --side is the frame (the sidebar and the top bar), --bg is the
+   page inside the frame, --surface is a card on the page, --inset is a well inside a card.
+
+   One blue is the accent: what is selected, what is pressed, where you are. Green, amber
+   and red are kept for what they mean (present, late, absent) and used for nothing else.
+
+   --text-3, the faintest text, is used for small labels and table headings, and is chosen
+   to read at 4.5:1 or better against every one of those backgrounds.
    ========================================================================== */
 
 :root {
-  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  /* For a clock and a stopwatch: every digit the same width, so nothing shifts as it ticks. */
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
   --r-lg: 18px;
   --r-md: 12px;
   --r-sm: 8px;
@@ -20,56 +28,63 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #eef2f1;
-  --side: #f7f9f8;
+  --side: #ffffff;
+  --bg: #f1f5f9;
   --surface: #ffffff;
-  --surface-hover: #f3f6f5;
-  --inset: #f1f4f3;
-  --track: #e3e9e7;
-  --line: rgba(23, 24, 33, 0.08);
-  --line-strong: rgba(23, 24, 33, 0.16);
-  --text: #171821;
-  --text-2: #565a6a;
-  --text-3: #686c7c;
-  --accent: #a9dfd8;
-  --accent-ink: #0f2b28;
-  --accent-text: #17796d;
-  --amber: #b96a0b;
-  --pink: #a9479f;
-  --blue: #0f7ab5;
-  --green: #23874a;
-  --red: #c93f3f;
-  --violet: #6d4fd0;
-  --orange: #c05a12;
-  --shadow: 0 24px 60px rgba(23, 24, 33, 0.16);
-  --scrim: rgba(23, 24, 33, 0.38);
+  --surface-hover: #f6f8fb;
+  --inset: #f4f7fa;
+  --track: #e2e8f0;
+  --line: rgba(15, 23, 42, 0.09);
+  --line-strong: rgba(15, 23, 42, 0.17);
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #5b687b;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-text: #1d4ed8;
+  --amber: #b45f06;
+  --pink: #9f4a8f;
+  --blue: #0b7285;
+  --green: #17794a;
+  --red: #c0392f;
+  --violet: #5b5bd6;
+  --orange: #b9560f;
+  /* The banner at the top of the dashboard: the accent, from deeper to lighter. White text reads at 4.5:1 or better on all of it. */
+  --hero-from: #1e40af;
+  --hero-to: #2563eb;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -20px rgba(15, 23, 42, 0.16);
+  --shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+  --scrim: rgba(15, 23, 42, 0.4);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #171821;
-  --side: #14151d;
-  --surface: #21222d;
-  --surface-hover: #292a37;
-  --inset: #171821;
-  --track: #2c2d3b;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.13);
-  --text: #f3f4f6;
-  --text-2: #a4a7b5;
-  --text-3: #8f92a6;
-  --accent: #a9dfd8;
-  --accent-ink: #14201f;
-  --accent-text: #a9dfd8;
-  --amber: #feb95a;
-  --pink: #f2c8ed;
-  --blue: #20aef3;
-  --green: #86d99b;
-  --red: #f58686;
-  --violet: #b9a8f7;
-  --orange: #f6a361;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  --scrim: rgba(8, 9, 14, 0.66);
+  --side: #0f172a;
+  --bg: #0b1120;
+  --surface: #141d2f;
+  --surface-hover: #1e293b;
+  --inset: #0e1626;
+  --track: #263349;
+  --line: rgba(148, 163, 184, 0.14);
+  --line-strong: rgba(148, 163, 184, 0.26);
+  --text: #f1f5f9;
+  --text-2: #a8b4c6;
+  --text-3: #8c99ae;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-text: #6ea8fe;
+  --amber: #f2b84b;
+  --pink: #e3a8dc;
+  --blue: #5cc6dc;
+  --green: #4cc38a;
+  --red: #f0817a;
+  --violet: #a5a8f7;
+  --orange: #f0995a;
+  --hero-from: #1e40af;
+  --hero-to: #2563eb;
+  --card-shadow: none;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --scrim: rgba(2, 6, 23, 0.68);
 }
 
 :root {
@@ -79,9 +94,9 @@
   --red-ink: color-mix(in srgb, var(--red) 65%, var(--text));
   --amber-ink: color-mix(in srgb, var(--amber) 65%, var(--text));
 
-  /* Avatar tints, in order */
+  /* Avatar tints, in order: the cool end of the palette, so a list of people stays quiet. */
   --c1: var(--accent-text);
-  --c2: var(--amber);
-  --c3: var(--pink);
-  --c4: var(--blue);
+  --c2: var(--blue);
+  --c3: var(--violet);
+  --c4: var(--text-2);
 }

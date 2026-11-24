@@ -168,7 +168,7 @@ export default function Overview() {
                   </table>
                 </div>
               )}
-              <Pager page={data.people.page} pages={Math.max(1, Math.ceil(data.people.total / data.people.pageSize))} total={data.people.total} pageSize={data.people.pageSize} onPage={(page) => set({ page: String(page) })} noun="people" />
+              <Pager page={data.people.page} pages={Math.max(1, Math.ceil(data.people.total / data.people.pageSize))} total={data.people.total} pageSize={data.people.pageSize} onPage={(page) => set({ page: String(page) })} noun="people" one="person" />
             </section>
 
             {(can('team.approve') || can('requests.approveAll')) && (

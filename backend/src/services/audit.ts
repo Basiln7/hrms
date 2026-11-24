@@ -2,6 +2,7 @@ import { addDays, AUDIT_AREA_INFO, startOfDay, type AuditArea, type AuditEvent, 
 import { clock } from '../clock';
 import { db, fromDoc, toDoc, type Account } from '../db';
 import { newId } from '../ids';
+import { unprocessable } from '../http/errors';
 import { loadCompany } from './settings';
 
 /*
@@ -71,6 +72,8 @@ const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The log, newest first, narrowed by what is asked for. Dates are days on the company's clock. Reading it writes nothing. */
 export async function listAudit(filter: AuditFilter): Promise<AuditListPayload> {
+  // The same answer records and reports give: an empty list would look like "nothing happened".
+  if (filter.from && filter.to && filter.to < filter.from) throw unprocessable('The last day cannot be before the first.', { to: 'The last day cannot be before the first.' });
   const company = await loadCompany();
   const query: Record<string, unknown> = {};
   // The prefixes are this code's own words, never the caller's.

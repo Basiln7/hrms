@@ -289,17 +289,20 @@ interface PagerProps {
   total: number;
   pageSize: number;
   onPage: (page: number) => void;
+  /** What is being counted, in the plural: "requests". */
   noun: string;
+  /** The word for one of them, when it is not the plural without its "s": "person". */
+  one?: string;
 }
 
-export function Pager({ page, pages, total, pageSize, onPage, noun }: PagerProps) {
+export function Pager({ page, pages, total, pageSize, onPage, noun, one }: PagerProps) {
   if (total === 0) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
     <div className="pager">
       <span>
-        {from}–{to} of {total} {noun}
+        {from}–{to} of {total} {total === 1 ? (one ?? noun.replace(/s$/, '')) : noun}
       </span>
       <div>
         <button className="icon-btn sm" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page">

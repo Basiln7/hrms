@@ -1,11 +1,12 @@
 /* ---------- App shell: sidebar, top bar, page ---------- */
 
+/* The sidebar and the top bar are one frame in one colour; the page sits inside it as a rounded panel. */
 .shell {
-  --side-w: 236px;
+  --side-w: 264px;
   display: grid;
   grid-template-columns: var(--side-w) minmax(0, 1fr);
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--side);
   transition: grid-template-columns 0.28s var(--ease);
 }
 
@@ -15,8 +16,8 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 24px 16px 18px;
-  border-right: 1px solid var(--line);
+  gap: 14px;
+  padding: 20px 14px 14px;
   background: var(--side);
   z-index: 40;
 }
@@ -25,50 +26,103 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 8px 22px;
+  padding: 0 8px 4px;
 }
 
 .brand-mark {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-radius: 12px;
+  background: linear-gradient(140deg, var(--hero-from), var(--hero-to));
+  color: #ffffff;
+  box-shadow: 0 6px 14px -10px var(--accent);
 }
 
 .brand-name {
+  display: grid;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 20px;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .brand-name small {
+  margin-top: 3px;
   font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--text-3);
-  margin-left: 6px;
+}
+
+/* Whose HRMS this is: the company's name over its time zone. */
+.side-company {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.side-company-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.side-company-text,
+.side-user-text {
+  display: grid;
+  min-width: 0;
+}
+
+.side-company-text b,
+.side-user-text b {
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-company-text small,
+.side-user-text small {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  margin: 0 -4px;
+  padding: 0 4px;
   overflow-y: auto;
 }
 
 /* A heading over a group of links: Me, Team, Organisation, Admin. */
 .nav-group {
-  padding: 14px 14px 4px;
-  font-size: 11px;
+  padding: 14px 14px 5px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -82,13 +136,14 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   width: 100%;
   height: 44px;
   padding: 0 14px;
-  border-radius: 11px;
+  border-radius: 12px;
   color: var(--text-2);
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 560;
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
@@ -99,38 +154,60 @@
 
 .nav-link:hover {
   color: var(--text);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 .nav-link.active {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 650;
+  box-shadow: 0 8px 16px -14px var(--accent);
 }
 
+/* How many are waiting: a small amber disc, as on a phone's home screen. */
 .nav-count {
   margin-left: auto;
   min-width: 22px;
-  padding: 1px 7px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-2);
+  background: color-mix(in srgb, var(--amber) 20%, transparent);
+  color: var(--amber-ink);
   font-size: 11.5px;
-  font-weight: 650;
-  text-align: center;
+  font-weight: 700;
 }
 
+/* On the accent the disc turns white, with the number in the accent: a tint of white would leave it too faint to read. */
 .nav-link.active .nav-count {
-  background: rgba(20, 32, 31, 0.14);
-  color: var(--accent-ink);
+  background: #ffffff;
+  color: var(--accent);
 }
 
+/* The signed-in person, at the foot of the sidebar: it leads to their profile. */
 .side-foot {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.side-user {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 10px;
+}
+
+.side-user:hover b {
+  color: var(--accent-text);
 }
 
 @media (min-width: 901px) {
@@ -142,8 +219,16 @@
     padding-inline: 0;
   }
   .shell[data-collapsed='true'] .brand-name,
+  .shell[data-collapsed='true'] .side-company-text,
+  .shell[data-collapsed='true'] .side-user-text,
   .shell[data-collapsed='true'] .nav-link > span {
     display: none;
+  }
+  .shell[data-collapsed='true'] .side-company {
+    justify-content: center;
+    padding-inline: 0;
+    border-color: transparent;
+    background: none;
   }
   /* The group names give way to a thin rule, so the groups still read as groups. */
   .shell[data-collapsed='true'] .nav-group {
@@ -161,6 +246,13 @@
     justify-content: center;
     padding: 0;
   }
+  .shell[data-collapsed='true'] .side-foot {
+    flex-direction: column;
+    padding: 6px;
+  }
+  .shell[data-collapsed='true'] .side-user {
+    flex: none;
+  }
 }
 
 .main {
@@ -175,29 +267,51 @@
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 28px 12px;
-  background: var(--bg);
+  gap: 12px;
+  height: 68px;
+  padding: 0 22px 0 10px;
+  background: var(--side);
 }
 
 .topbar-spacer {
   flex: 1;
 }
 
-/* The company's name, top left: a quiet reminder of whose HRMS this is. */
-.topbar-company {
+/* Where you are: "Home › Attendance". The first word leads home. */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  font-weight: 600;
+  padding-left: 14px;
+  border-left: 1px solid var(--line-strong);
+  font-size: 15px;
+  font-weight: 560;
   color: var(--text-2);
   white-space: nowrap;
+}
+
+.crumbs a:hover {
+  color: var(--text);
+}
+
+.crumbs svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.crumbs [aria-current] {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 650;
+  color: var(--accent-text);
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .popover {
@@ -218,13 +332,13 @@
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 12px;
   color: var(--text-2);
   transition: background 0.15s, color 0.15s;
 }
 
 .icon-btn:hover {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text);
 }
 
@@ -238,6 +352,25 @@
   color: var(--red);
 }
 
+/* Announcements still to read, on the bell. */
+.bell-count {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  border: 2px solid var(--side);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .menu-wrap {
   position: relative;
 }
@@ -245,14 +378,19 @@
 .user-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px 4px 4px;
+  gap: 6px;
+  margin-left: 4px;
+  padding: 3px 8px 3px 3px;
   border-radius: 999px;
   color: var(--text-2);
 }
 
 .user-chip:hover {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.user-chip .avatar {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .menu {
@@ -294,13 +432,18 @@
   color: var(--text);
 }
 
+/* The page: a rounded panel inside the frame. */
 .content {
-  padding: 6px 28px 44px;
   flex: 1;
+  margin: 0 14px 14px 0;
+  padding: 28px 30px 44px;
+  border-radius: 24px;
+  background: var(--bg);
 }
 
 .page {
-  max-width: 1180px;
+  max-width: 1320px;
+  margin-inline: auto;
   animation: fade 0.3s ease;
 }
 
@@ -310,17 +453,17 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .page-head h1 {
   font-size: 27px;
-  font-weight: 650;
+  font-weight: 750;
 }
 
 .page-head p {
   color: var(--text-2);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .head-actions {
@@ -369,7 +512,7 @@
   font-size: 13.5px;
   font-weight: 550;
   color: var(--amber-ink);
-  background: color-mix(in srgb, var(--amber) 13%, var(--bg));
+  background: color-mix(in srgb, var(--amber) 13%, var(--side));
   border-bottom: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
 }
 

@@ -153,6 +153,13 @@
   color: var(--red);
 }
 
+/* When the reason is all the page has, it is the page's heading, and reads like the text it replaces. */
+.load-error h1 {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+
 /* Two or three choices side by side, one of them chosen. */
 .segmented {
   display: inline-flex;

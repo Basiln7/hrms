@@ -138,7 +138,7 @@ export default function Profile() {
               <Fact label="Email" value={employee.email} />
               <Fact label="Department" value={employee.departmentName} none="Not assigned yet" />
               <Fact label="Reports to" value={employee.managerName} none="Nobody" />
-              <Fact label="Joined" value={employee.joinDate} none="Not recorded" />
+              <Fact label="Joined" value={employee.joinDate ? dayDate(employee.joinDate) : null} none="Not recorded" />
               <div>
                 <dt>Account</dt>
                 <dd>

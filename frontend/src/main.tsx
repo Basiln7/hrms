@@ -2,7 +2,6 @@ import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import '@fontsource-variable/figtree';
-import '@fontsource-variable/bricolage-grotesque';
 import './styles/index.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';

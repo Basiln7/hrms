@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarOff, CircleCheck, CircleSlash, Clock, ClockAlert, Coffee, LogIn, LogOut, Pause, Play, Timer, TreePalm, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CalendarOff, CircleCheck, CircleSlash, Clock, ClockAlert, Coffee, LogIn, LogOut, Pause, Play, Power, Timer, TreePalm, TriangleAlert, type LucideIcon } from 'lucide-react';
 import {
   checkOutInWords,
   dayInWords,
@@ -15,7 +15,7 @@ import {
   type TodayPayload,
   type TodayState,
 } from '@delta-hrms/shared';
-import { FlagBadges, TONE_COLOR } from '../../components/attendance';
+import { FlagBadges, StatusBadge, TONE_COLOR } from '../../components/attendance';
 import { Modal, tone } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { api, messageOf } from '../../lib/api';
@@ -52,10 +52,69 @@ function doneInWords(action: Action, after: TodayPayload): string {
   return 'Break ended.';
 }
 
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+/** A moment as "14:05:09" on the wall clock of a time zone. */
+function clockTime(moment: Date, timeZone: string): string {
+  let format = clockFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    clockFormats.set(timeZone, format);
+  }
+  return format.format(moment);
+}
+
+/** The time now where the person works: the server's clock, never the device's. It only shows the time; a punch is timed by the server. */
+function WallClock({ timeZone }: { timeZone: string }) {
+  const now = useServerNow(1000);
+  return (
+    <p className="today-clock">
+      <span className="sr-only">The time now: </span>
+      {clockTime(now, timeZone)}
+      <small>{timeZone}</small>
+    </p>
+  );
+}
+
+interface DialProps {
+  today: TodayPayload;
+  /** The colour of the ring and of what is inside it. */
+  color: string;
+  icon: LucideIcon;
+  /** The words on the button. With none, the dial only shows the state. */
+  label?: string;
+  disabled?: boolean;
+  onPress?: () => void;
+}
+
+/**
+ * The round button in the middle of the card: the one thing to do next. The ring around it
+ * fills as the open day goes towards a full one (the same number the bar below reads out),
+ * and is whole once the day is checked out. Drawn again every second while a day is open.
+ */
+function Dial({ today, color, icon: Icon, label, disabled, onPress }: DialProps) {
+  const now = useServerNow(1000);
+  const live = liveDay(today, now);
+  const filled = live ? (liveWords(today, live).progress?.fraction ?? 0) : today.day.checkOutAt ? 1 : 0;
+  const style = { ...tone(color), '--p': filled } as CSSProperties;
+  return (
+    <div className="dial" style={style} data-moving={live?.moving ?? false}>
+      {onPress ? (
+        <button type="button" className="dial-face" disabled={disabled} onClick={onPress}>
+          <Icon size={38} aria-hidden="true" />
+          <span>{label}</span>
+        </button>
+      ) : (
+        <span className="dial-face" aria-hidden="true">
+          <Icon size={42} />
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * The time worked so far, counted on the server's clock with the engine's own arithmetic, so
- * it shows what checking out now would record. It is drawn again every second; nothing else
- * on the page is.
+ * it shows what checking out now would record. It is drawn again every second.
  */
 function LiveTimer({ today }: { today: TodayPayload }) {
   const now = useServerNow(1000);
@@ -152,9 +211,10 @@ interface Props {
 }
 
 /**
- * Today: the state in words, the live timer while a day is open, and the buttons the server
- * says are possible right now. Every state and every sentence comes from `describeToday` in
- * shared; this component only lays them out.
+ * Today: the clock, the round button for the one thing to do next, the state in words, the
+ * live timer while a day is open, and the two times recorded so far. Every state and every
+ * sentence comes from `describeToday` in shared, and the buttons are the ones the server says
+ * are possible right now; this component only lays them out.
  */
 export function TodayCard({ today, onChanged, onStale }: Props) {
   const toast = useToast();
@@ -165,11 +225,12 @@ export function TodayCard({ today, onChanged, onStale }: Props) {
 
   const { day, can } = today;
   const words = describeToday(today);
-  const Icon = STATE_ICON[words.state];
   const otherDay = day.date !== today.today;
   const weekday = WEEKDAY_NAMES[weekdayOf(day.date)];
+  const zone = today.dayRules?.timeZone ?? today.timeZone;
   const hours = today.hours ? (today.hours.start && today.hours.end ? `${today.hours.start} to ${today.hours.end}` : `Flexible, ${formatMinutes(today.hours.requiredMinutes)}`) : null;
   const sub = [dayInWords(today.today), today.dayRules?.name ?? today.rules?.name, hours].filter(Boolean).join(' · ');
+  const timeOf = (moment: string | null) => (moment ? localParts(moment, zone).time : null);
 
   async function act(action: Action) {
     if (inFlight.current) return;
@@ -194,8 +255,18 @@ export function TodayCard({ today, onChanged, onStale }: Props) {
   const busy = sending !== null;
   const checkInText = day.kind !== null && day.kind !== 'working' ? 'Check in on a day off' : otherDay ? `Check in for ${weekday}` : 'Check in';
   const checkOutText = otherDay ? `Check out for ${weekday}` : 'Check out';
-  // On a break the way back to work comes first; checking out stays possible beside it.
-  const breakFirst = can.endBreak;
+
+  // The dial carries the one thing to do next. On a break that is going back to work; checking
+  // out stays possible beside it.
+  const dial: { color: string; icon: LucideIcon; label?: string; onPress?: () => void } = can.checkIn
+    ? { color: 'var(--accent)', icon: Power, label: label('check-in', checkInText), onPress: () => void act('check-in') }
+    : can.endBreak
+      ? { color: 'var(--amber)', icon: Play, label: label('break/end', 'End break'), onPress: () => void act('break/end') }
+      : can.checkOut
+        ? { color: 'var(--green)', icon: Power, label: label('check-out', checkOutText), onPress: () => setConfirming(true) }
+        : { color: TONE_COLOR[words.tone], icon: STATE_ICON[words.state] };
+  const checkOutBeside = can.checkOut && can.endBreak;
+  const punched = day.checkInAt !== null || day.checkOutAt !== null || can.checkIn;
 
   return (
     <section className="card today" aria-labelledby="today-title">
@@ -206,15 +277,16 @@ export function TodayCard({ today, onChanged, onStale }: Props) {
           </h2>
           <p className="card-sub">{sub}</p>
         </div>
+        {day.kind !== null && <StatusBadge status={day.status} />}
       </div>
 
-      <div aria-live="polite">
-        <div className="today-status" style={tone(TONE_COLOR[words.tone])}>
-          <span className="state-icon">
-            <Icon size={22} aria-hidden="true" />
-          </span>
-          <b>{words.headline}</b>
-        </div>
+      <WallClock timeZone={zone} />
+      <Dial today={today} color={dial.color} icon={dial.icon} label={dial.label} disabled={busy} onPress={dial.onPress} />
+
+      <div className="today-words" aria-live="polite">
+        <b className="today-headline" style={tone(TONE_COLOR[words.tone])}>
+          {words.headline}
+        </b>
         <div className="today-lines">
           {words.lines.map((line, index) => (
             <p key={index}>{line}</p>
@@ -230,26 +302,33 @@ export function TodayCard({ today, onChanged, onStale }: Props) {
 
       {can.checkOut && <LiveTimer today={today} />}
 
-      {(can.checkIn || can.checkOut || can.startBreak || can.endBreak) && (
+      {punched && (
+        <dl className="punches">
+          <div>
+            <dt>
+              <LogIn size={15} aria-hidden="true" /> Check-in
+            </dt>
+            <dd>{timeOf(day.checkInAt) ?? <span className="none">Not yet</span>}</dd>
+          </div>
+          <div>
+            <dt>
+              <LogOut size={15} aria-hidden="true" /> Check-out
+            </dt>
+            <dd>{timeOf(day.checkOutAt) ?? <span className="none">Not yet</span>}</dd>
+          </div>
+        </dl>
+      )}
+
+      {(checkOutBeside || can.startBreak) && (
         <div className="today-actions">
-          {can.checkIn && (
-            <button type="button" className="btn lg" disabled={busy} onClick={() => void act('check-in')}>
-              <LogIn size={19} aria-hidden="true" /> {label('check-in', checkInText)}
-            </button>
-          )}
-          {can.endBreak && (
-            <button type="button" className="btn lg" disabled={busy} onClick={() => void act('break/end')}>
-              <Play size={19} aria-hidden="true" /> {label('break/end', 'End break')}
-            </button>
-          )}
-          {can.checkOut && (
-            <button type="button" className={breakFirst ? 'btn lg ghost' : 'btn lg'} disabled={busy} onClick={() => setConfirming(true)}>
-              <LogOut size={19} aria-hidden="true" /> {label('check-out', checkOutText)}
+          {checkOutBeside && (
+            <button type="button" className="btn ghost on-surface" disabled={busy} onClick={() => setConfirming(true)}>
+              <LogOut size={17} aria-hidden="true" /> {label('check-out', checkOutText)}
             </button>
           )}
           {can.startBreak && (
-            <button type="button" className="btn lg ghost" disabled={busy} onClick={() => void act('break/start')}>
-              <Coffee size={19} aria-hidden="true" /> {label('break/start', 'Start break')}
+            <button type="button" className="btn ghost on-surface" disabled={busy} onClick={() => void act('break/start')}>
+              <Coffee size={17} aria-hidden="true" /> {label('break/start', 'Start break')}
             </button>
           )}
         </div>

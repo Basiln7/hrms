@@ -37,9 +37,12 @@ function hoursOf(today: TodayPayload | null): string | null {
 }
 
 /**
- * The employee's home page: today, with the check-in and check-out buttons; this month so
- * far; the last few days. Everything about attendance comes from one request, read by the
- * server at one moment, so the blocks cannot disagree with each other.
+ * The employee's dashboard: a greeting, today with the check-in and check-out button, this
+ * month so far, the last few days. Everything about attendance comes from one request, read
+ * by the server at one moment, so the blocks cannot disagree with each other.
+ *
+ * On a wide screen today stands beside the rest; on a narrow one it comes straight after the
+ * greeting, because checking in is what the page is opened for.
  */
 export default function Home() {
   const { can } = useAuth();
@@ -76,98 +79,99 @@ export default function Home() {
   const counted = data !== null && (today?.rules != null || data.recent.length > 0 || data.month.summary.workingDays > 0);
 
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>
-            {greeting(here.hour)}, {firstName(employee.name)}
-          </h1>
-          <p>
-            {longDate(now, timeZone)} · {timeZone}
-          </p>
-        </div>
-      </div>
+    <div className="home">
+      <header className="hero">
+        <p className="hero-date">
+          {longDate(now, timeZone)} · {timeZone}
+        </p>
+        <h1>
+          {greeting(here.hour)}, {firstName(employee.name)}
+        </h1>
+        <p className="hero-sub">Check in for the day, and keep track of your attendance and leave.</p>
+      </header>
 
-      <div className="grid">
-        <div className="stack col-7">
-          {today ? (
-            <TodayCard
-              today={today}
-              onChanged={(after) => {
-                setPunched(after);
-                reload();
-              }}
-              onStale={reload}
-            />
-          ) : (
-            <section className="card" aria-label="Today">
-              {error && !loading ? <LoadError message={error} onRetry={reload} /> : <SkeletonLines lines={5} />}
-            </section>
-          )}
-          {data && data.corrections.length + data.leave.waiting.length > 0 && <WaitingRequests requests={data.corrections} leave={data.leave.waiting} timeZone={timeZone} />}
-          {data && counted && <MonthCard month={data.month} />}
-          {data && counted && <RecentDays days={data.recent} timeZone={timeZone} />}
-        </div>
+      <div className="home-side">
+        {today ? (
+          <TodayCard
+            today={today}
+            onChanged={(after) => {
+              setPunched(after);
+              reload();
+            }}
+            onStale={reload}
+          />
+        ) : (
+          <section className="card" aria-label="Today">
+            {error && !loading ? <LoadError message={error} onRetry={reload} /> : <SkeletonLines lines={5} />}
+          </section>
+        )}
 
-        <div className="stack col-5">
-          <section className="card" aria-labelledby="home-me">
-            <div className="card-head">
-              <div className="person">
-                <Avatar name={employee.name} size={52} />
-                <div className="person-main">
-                  <b id="home-me">{employee.name}</b>
-                  <span>{employee.designation || 'No designation set'}</span>
-                </div>
+        <section className="card" aria-labelledby="home-me">
+          <div className="card-head">
+            <div className="person">
+              <Avatar name={employee.name} size={48} />
+              <div className="person-main">
+                <b id="home-me">{employee.name}</b>
+                <span>{employee.designation || 'No designation set'}</span>
               </div>
-              <Badge color={ROLE_INFO[employee.role].tone} dot>
-                {employee.role}
-              </Badge>
+            </div>
+            <Badge color={ROLE_INFO[employee.role].tone} dot>
+              {employee.role}
+            </Badge>
+          </div>
+          <dl className="facts">
+            <Fact label="Employee code" value={employee.code} none="" />
+            <Fact label="Department" value={employee.departmentName} none="Not assigned yet" />
+            <Fact label="Reports to" value={employee.managerName} none="Nobody" />
+            <Fact label="Work schedule" value={today?.rules?.name ?? scheduleName} none="None yet" />
+            {hoursOf(today) && <Fact label={today && today.day.date !== today.today ? 'This shift' : 'Today'} value={hoursOf(today)} none="" />}
+          </dl>
+          <div className="form-actions">
+            <Link className="link" to="/profile">
+              My profile and schedule <ArrowRight size={15} />
+            </Link>
+          </div>
+        </section>
+
+        {can('settings.manage') && (
+          <section className="card" aria-labelledby="home-company">
+            <div className="card-head with-icon">
+              <span className="card-icon" style={tone('var(--accent-text)')}>
+                <Building2 size={19} />
+              </span>
+              <div>
+                <h2 className="card-title" id="home-company">
+                  {company.name || 'Your company'}
+                </h2>
+                <p className="card-sub">Company settings</p>
+              </div>
             </div>
             <dl className="facts">
-              <Fact label="Employee code" value={employee.code} none="" />
-              <Fact label="Department" value={employee.departmentName} none="Not assigned yet" />
-              <Fact label="Reports to" value={employee.managerName} none="Nobody" />
-              <Fact label="Work schedule" value={today?.rules?.name ?? scheduleName} none="None yet" />
-              {hoursOf(today) && <Fact label={today && today.day.date !== today.today ? 'This shift' : 'Today'} value={hoursOf(today)} none="" />}
+              <Fact label="Time zone" value={company.timeZone} none="" />
+              <Fact label="Leave year starts" value={monthName(company.leaveYearStartMonth)} none="" />
+              <Fact label="Week starts on" value={company.weekStartsOn === 'sunday' ? WEEKDAY_NAMES.sun : WEEKDAY_NAMES.mon} none="" />
             </dl>
             <div className="form-actions">
-              <Link className="link" to="/profile">
-                My profile and schedule <ArrowRight size={15} />
+              <Link className="link" to="/settings">
+                Change settings <ArrowRight size={15} />
               </Link>
             </div>
           </section>
-
-          {data && <AnnouncementsCard announcements={data.announcements} timeZone={company.timeZone} onRead={reload} />}
-          {data && <LeaveCard leave={data.leave} />}
-          {data && today && <UpcomingHolidays holidays={data.holidays} today={today.today} />}
-
-          {can('settings.manage') && (
-            <section className="card" aria-labelledby="home-company">
-              <div className="card-head with-icon">
-                <span className="card-icon" style={tone('var(--accent-text)')}>
-                  <Building2 size={19} />
-                </span>
-                <div>
-                  <h2 className="card-title" id="home-company">
-                    {company.name || 'Your company'}
-                  </h2>
-                  <p className="card-sub">Company settings</p>
-                </div>
-              </div>
-              <dl className="facts">
-                <Fact label="Time zone" value={company.timeZone} none="" />
-                <Fact label="Leave year starts" value={monthName(company.leaveYearStartMonth)} none="" />
-                <Fact label="Week starts on" value={company.weekStartsOn === 'sunday' ? WEEKDAY_NAMES.sun : WEEKDAY_NAMES.mon} none="" />
-              </dl>
-              <div className="form-actions">
-                <Link className="link" to="/settings">
-                  Change settings <ArrowRight size={15} />
-                </Link>
-              </div>
-            </section>
-          )}
-        </div>
+        )}
       </div>
-    </>
+
+      <div className="home-main">
+        {data && data.corrections.length + data.leave.waiting.length > 0 && <WaitingRequests requests={data.corrections} leave={data.leave.waiting} timeZone={timeZone} />}
+        {data && counted && <MonthCard month={data.month} />}
+        {data && <AnnouncementsCard announcements={data.announcements} timeZone={company.timeZone} onRead={reload} />}
+        {data && (
+          <div className="home-pair">
+            {counted && <RecentDays days={data.recent} timeZone={timeZone} />}
+            {today && <UpcomingHolidays holidays={data.holidays} today={today.today} />}
+          </div>
+        )}
+        {data && <LeaveCard leave={data.leave} />}
+      </div>
+    </div>
   );
 }
