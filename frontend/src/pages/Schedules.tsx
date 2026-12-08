@@ -39,7 +39,7 @@ export default function Schedules() {
       <div className="page-head">
         <div>
           <h1>Schedules</h1>
-          <p>Standard schedules to give to people. Each person keeps the copy they were given, so changing one here changes nobody until it is given again.</p>
+          <p>Work schedules to give to people.</p>
         </div>
         <div className="head-actions">
           {archived > 0 && (
@@ -70,7 +70,7 @@ export default function Schedules() {
           <Empty
             icon={<CalendarClock size={30} />}
             title={data.length === 0 ? 'No schedules yet' : 'Every schedule is archived'}
-            body={data.length === 0 ? 'A schedule says when people work, what counts as late, and what makes a full or half day. Make the first one, then give it to people.' : 'Show the archived ones to restore one, or make a new schedule.'}
+            body={data.length === 0 ? 'Create a schedule, then give it to people.' : 'Show archived ones, or create a new schedule.'}
             action={
               <Link className="btn" to="/schedules/new">
                 New schedule
@@ -94,7 +94,7 @@ export default function Schedules() {
               </div>
               <p className="headline">{rulesHeadline(s.rules)}</p>
               <p className="muted">
-                {s.peopleCount === 0 ? 'Nobody is on it today.' : `${s.peopleCount} ${s.peopleCount === 1 ? 'person is' : 'people are'} on it today.`}
+                {s.peopleCount === 0 ? 'Nobody on it.' : `${s.peopleCount} ${s.peopleCount === 1 ? 'person' : 'people'} on it.`}
               </p>
               <div className="actions">
                 <Link className="btn ghost sm" to={`/schedules/${s.id}`}>

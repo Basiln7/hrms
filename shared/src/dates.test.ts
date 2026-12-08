@@ -107,7 +107,9 @@ describe('finding the moment a wall clock shows a time', () => {
         else expect(back, `${zone} ${new Date(moment).toISOString()}`).toBe(moment);
       }
     }
-  });
+    // About 44,000 round trips through the time-zone tables: a few seconds on a quiet machine, and
+    // past Vitest's default of five on a busy one. The time allowed is not what this checks.
+  }, 30_000);
 
   it('starts a day at its local midnight', () => {
     expect(iso(startOfDay('2026-11-23', 'Asia/Kolkata'))).toBe('2026-11-22T18:30:00.000Z');

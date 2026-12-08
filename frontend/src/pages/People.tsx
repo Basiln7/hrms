@@ -60,7 +60,7 @@ export default function People({ team = false }: { team?: boolean }) {
       <div className="page-head">
         <div>
           <h1>{team ? 'My team' : 'Employees'}</h1>
-          <p>{team ? 'The people who report to you, directly or through their own reports.' : page ? `${page.total} ${page.total === 1 ? 'person' : 'people'}${filtered ? ' match' : ' in the company, counting anyone deactivated'}.` : 'Everyone in the company.'}</p>
+          <p>{team ? 'Everyone who reports to you.' : page ? `${page.total} ${page.total === 1 ? 'person' : 'people'}${filtered ? ' match' : ', including deactivated'}.` : 'Everyone in the company.'}</p>
         </div>
         {manage && (
           <div className="head-actions">
@@ -123,7 +123,7 @@ export default function People({ team = false }: { team?: boolean }) {
           filtered ? (
             <Empty icon={<Search size={30} />} title="Nobody matches" body="Try a different search, or clear the filters." />
           ) : team ? (
-            <Empty icon={<UsersRound size={30} />} title="Nobody reports to you yet" body="When HR makes you someone’s manager, they appear here." />
+            <Empty icon={<UsersRound size={30} />} title="Nobody reports to you yet" body="People who report to you appear here." />
           ) : (
             <Empty icon={<UsersRound size={30} />} title="No employees yet" body="Add the first person to get started." action={manage ? <button type="button" className="btn" onClick={() => setAdding(true)}>Add employee</button> : undefined} />
           )

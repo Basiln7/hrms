@@ -87,7 +87,7 @@ async function soundPolicy(raw: LeavePolicyInput): Promise<LeavePolicyInput> {
   const types = await loadLeaveTypes();
   const order = new Map(types.map((type, index) => [type.id, index]));
   const entries: PolicyEntry[] = raw.entries
-    .map((e) => ({ leaveTypeId: e.leaveTypeId, annualDays: e.annualDays, prorateFirstYear: e.prorateFirstYear, carryForwardMax: e.carryForwardMax, eligibleAfterDays: e.eligibleAfterDays, maxConsecutiveDays: e.maxConsecutiveDays, minNoticeDays: e.minNoticeDays, backdateDays: e.backdateDays, allowNegative: e.allowNegative }))
+    .map((e) => ({ leaveTypeId: e.leaveTypeId, annualDays: e.annualDays, accrual: e.accrual, prorateFirstYear: e.prorateFirstYear, carryForwardMax: e.carryForwardMax, eligibleAfterDays: e.eligibleAfterDays, maxConsecutiveDays: e.maxConsecutiveDays, minNoticeDays: e.minNoticeDays, backdateDays: e.backdateDays, allowNegative: e.allowNegative }))
     .sort((a, b) => (order.get(a.leaveTypeId) ?? 0) - (order.get(b.leaveTypeId) ?? 0));
   const input: LeavePolicyInput = { name: raw.name.trim().replace(/\s+/g, ' '), approver: raw.approver, entries };
   const problems = validateLeavePolicy(input, types);

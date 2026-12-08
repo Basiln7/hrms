@@ -38,7 +38,7 @@ export function MyRequests({ timeZone, onOpen, onChanged }: { timeZone: string; 
           <h2 className="card-title" id="my-requests">
             Correction requests
           </h2>
-          <p className="card-sub">What you have asked for, newest first. Open a day in the calendar to ask for another.</p>
+          <p className="card-sub">Newest first. Open a day in the calendar to ask.</p>
         </div>
       </div>
       {error && !data ? (
@@ -82,7 +82,7 @@ export function MyRequests({ timeZone, onOpen, onChanged }: { timeZone: string; 
           {data.total > data.pageSize && <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} total={data.total} pageSize={data.pageSize} onPage={setPage} noun="requests" />}
         </>
       )}
-      {cancelling && <Confirm title="Cancel this request?" body={`Your request for ${dayInWords(cancelling.date)} is taken back and nobody decides it. You can ask again afterwards.`} confirmLabel="Cancel the request" onConfirm={() => void cancel(cancelling)} onClose={() => setCancelling(null)} />}
+      {cancelling && <Confirm title="Cancel this request?" body={`Your request for ${dayInWords(cancelling.date)} is withdrawn. You can ask again.`} confirmLabel="Cancel the request" onConfirm={() => void cancel(cancelling)} onClose={() => setCancelling(null)} />}
     </section>
   );
 }

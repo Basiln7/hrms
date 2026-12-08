@@ -87,7 +87,7 @@ export function CalendarNameDialog({ calendar, onClose, onSaved }: { calendar?: 
         </>
       }
     >
-      <FormField label="Name" required error={error} hint={<span className="field-hint">{calendar ? 'Only the name changes. The holidays and the people on it stay as they are.' : 'For example the country or office it is for: “India”, “Dubai office”.'}</span>}>
+      <FormField label="Name" required error={error} hint={<span className="field-hint">{calendar ? 'Only the name changes.' : 'For example “India” or “Dubai office”.'}</span>}>
         {({ id, describedBy, invalid }) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={CALENDAR_NAME_MAX} aria-describedby={describedBy} aria-invalid={invalid} autoComplete="off" required />}
       </FormField>
     </Modal>
@@ -227,7 +227,7 @@ export function RemoveHolidayDialog({ holiday, onClose, onRemoved }: { holiday: 
       }
     >
       <p className="muted">
-        “{holiday.name}” on {dayInWords(holiday.date)} {holiday.date.slice(0, 4)} will no longer be on this calendar. For the people on it, that date goes back to being whatever their schedule says.
+        “{holiday.name}” on {dayInWords(holiday.date)} {holiday.date.slice(0, 4)} is removed from this calendar. That date then follows each person’s schedule.
       </p>
       {effect && <PastEffect effect={effect} />}
       {failure && (
@@ -301,9 +301,9 @@ export function GiveCalendarDialog({ calendar, onClose, onDone }: { calendar: Pi
       }
     >
       <div style={{ display: 'grid', gap: 14 }}>
-        <p className="muted">From the date below, these people’s holidays come from this calendar. Every day before it keeps the calendar they were on then. To do a whole department, choose it and tick everyone shown.</p>
+        <p className="muted">From the date below, their holidays come from this calendar. Earlier days keep the old one.</p>
         <PeoplePicker selected={selected} onChange={setSelected} error={errors.people} detail={(p) => (p.scheduleName ? (p.calendarName ?? 'No calendar') : 'No schedule yet')} />
-        <FormField label="Starts on" required error={errors.effectiveFrom} hint={<span className="field-hint">Tomorrow at the earliest, so no day that has begun changes. Someone whose schedule has not started yet gets it from their first day.</span>}>
+        <FormField label="Starts on" required error={errors.effectiveFrom} hint={<span className="field-hint">Tomorrow at the earliest.</span>}>
           {({ id, describedBy, invalid }) => <input id={id} className="input" type="date" min={tomorrow} value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} required />}
         </FormField>
       </div>
@@ -330,7 +330,7 @@ export function CopyYearOutcome({ result, onClose }: { result: CopyYearResult; o
         </button>
       }
     >
-      {copied > 0 && <p className="muted">Each was copied to the same date. Holidays that move from year to year need their date changed by hand: check them below.</p>}
+      {copied > 0 && <p className="muted">Copied to the same dates. Check the ones that move each year.</p>}
       <ul className="outcome" style={{ marginTop: copied > 0 ? 12 : 0 }}>
         {result.copied.map((h) => (
           <li className="ok" key={h.id}>

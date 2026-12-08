@@ -77,73 +77,88 @@ export function Duration({ minutes }: { minutes: number }) {
  * A period in numbers. Every one of them is the engine's own addition over the days
  * (`summarize` in shared), sent by the API: nothing is counted in the browser.
  */
-/** Each number sits under an icon in its own colour. The label is what names it: the icon and the colour only help the eye find it again. */
-export function SummaryTiles({ summary }: { summary: PeriodSummary }) {
+/** One number: its label, then its icon and the figure. On screen the icon and the figure come first; in the page the label does. */
+function Tile({ color, icon: Icon, label, children }: { color: string; icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <dl className="tiles">
-      <div style={tone('var(--green)')}>
-        <dt>Present</dt>
-        <dd>
-          <span className="tile-icon" aria-hidden="true">
-            <CalendarCheck size={19} />
-          </span>
-          <b>{dayCount(summary.presentDays)}</b>
-        </dd>
-      </div>
-      <div style={tone('var(--orange)')}>
-        <dt>Half-days</dt>
-        <dd>
-          <span className="tile-icon" aria-hidden="true">
-            <Contrast size={19} />
-          </span>
-          <b>{dayCount(summary.halfDays)}</b>
-        </dd>
-      </div>
-      <div style={tone('var(--violet)')}>
-        <dt>Leave</dt>
-        <dd>
-          <span className="tile-icon" aria-hidden="true">
-            <TreePalm size={19} />
-          </span>
-          <b>
-            {dayCount(summary.leaveDays)}
-            {summary.unpaidLeaveDays > 0 && <small> {dayCount(summary.unpaidLeaveDays)} unpaid</small>}
-          </b>
-        </dd>
-      </div>
-      <div style={tone('var(--red)')}>
-        <dt>Absent</dt>
-        <dd>
-          <span className="tile-icon" aria-hidden="true">
-            <CalendarX size={19} />
-          </span>
-          <b>{dayCount(summary.absentDays)}</b>
-        </dd>
-      </div>
-      <div style={tone('var(--amber)')}>
-        <dt>Late entries</dt>
-        <dd>
-          <span className="tile-icon" aria-hidden="true">
-            <Clock size={19} />
-          </span>
-          <b>{dayCount(summary.lateEntries)}</b>
-        </dd>
-      </div>
-      <div style={tone('var(--accent-text)')}>
-        <dt>Time worked</dt>
-        <dd>
-          <span className="tile-icon" aria-hidden="true">
-            <Timer size={19} />
-          </span>
-          <b>
-            <Duration minutes={summary.workedMinutes} />
-          </b>
-        </dd>
-      </div>
-    </dl>
+    <div style={tone(color)}>
+      <dt>{label}</dt>
+      <dd>
+        <span className="tile-icon" aria-hidden="true">
+          <Icon size={20} />
+        </span>
+        <b>{children}</b>
+      </dd>
+    </div>
   );
 }
 
+/** A count with its unit written small beside it: "14 days", "1 time". */
+function Counted({ count, one, many }: { count: number; one: string; many: string }) {
+  return (
+    <>
+      {dayCount(count)}
+      <small> {count === 1 ? one : many}</small>
+    </>
+  );
+}
+
+/**
+ * Each number sits with an icon in its own colour. The label is what names it: the icon and
+ * the colour only help the eye find it again.
+ *
+ * `brief` is the dashboard's form: the four figures a person looks for first, in one row.
+ * Time is written there as hours with one decimal, the way the monthly report writes it, with
+ * the exact hours and minutes kept for a pointer and for a screen reader. Leave and absence
+ * are on the Attendance page, with the other four.
+ */
+export function SummaryTiles({ summary, brief = false }: { summary: PeriodSummary; brief?: boolean }) {
+  if (brief) {
+    const exact = formatMinutes(summary.workedMinutes);
+    return (
+      <dl className="tiles four">
+        <Tile color="var(--green)" icon={CalendarCheck} label="Present">
+          <Counted count={summary.presentDays} one="day" many="days" />
+        </Tile>
+        <Tile color="var(--amber)" icon={Clock} label="Late">
+          <Counted count={summary.lateEntries} one="time" many="times" />
+        </Tile>
+        <Tile color="var(--orange)" icon={Contrast} label="Half-days">
+          <Counted count={summary.halfDays} one="day" many="days" />
+        </Tile>
+        <Tile color="var(--accent-text)" icon={Timer} label="Working hours">
+          <span title={exact}>
+            {(Math.round(summary.workedMinutes / 6) / 10).toLocaleString('en', { maximumFractionDigits: 1 })}
+            <small aria-hidden="true"> h</small>
+            <span className="sr-only"> hours ({exact})</span>
+          </span>
+        </Tile>
+      </dl>
+    );
+  }
+  return (
+    <dl className="tiles">
+      <Tile color="var(--green)" icon={CalendarCheck} label="Present">
+        {dayCount(summary.presentDays)}
+      </Tile>
+      <Tile color="var(--orange)" icon={Contrast} label="Half-days">
+        {dayCount(summary.halfDays)}
+      </Tile>
+      <Tile color="var(--violet)" icon={TreePalm} label="Leave">
+        {dayCount(summary.leaveDays)}
+        {summary.unpaidLeaveDays > 0 && <small> {dayCount(summary.unpaidLeaveDays)} unpaid</small>}
+      </Tile>
+      <Tile color="var(--red)" icon={CalendarX} label="Absent">
+        {dayCount(summary.absentDays)}
+      </Tile>
+      <Tile color="var(--amber)" icon={Clock} label="Late">
+        {dayCount(summary.lateEntries)}
+      </Tile>
+      <Tile color="var(--accent-text)" icon={Timer} label="Worked">
+        <Duration minutes={summary.workedMinutes} />
+      </Tile>
+    </dl>
+  );
+}
 /** "08:55 to 18:05", "08:55, no check-out", or nothing when nothing was punched. */
 export function timesOf(day: DayResult, timeZone: string): string | null {
   if (!day.checkInAt) return null;

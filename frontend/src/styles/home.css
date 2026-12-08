@@ -8,7 +8,8 @@
  */
 .home {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 392px);
+  /* The side column gives way a little on a smaller screen, so the main one keeps room for four tiles in a row. */
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 392px);
   grid-template-rows: auto 1fr;
   gap: 20px;
   align-items: start;
@@ -48,16 +49,16 @@
   display: none;
 }
 
-/* The greeting: the accent as a banner, with two pale discs for depth. */
+/* The greeting: an ink band, as the kit puts its reversed logo on, with the brand's orange glowing from the far corner. */
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   padding: 30px 32px 32px;
-  border-radius: 22px;
+  border-radius: 20px;
   color: #ffffff;
   background: linear-gradient(115deg, var(--hero-from), var(--hero-to));
-  box-shadow: 0 16px 32px -26px var(--accent);
+  box-shadow: var(--lift-shadow);
 }
 
 .hero::before,
@@ -65,115 +66,147 @@
   content: '';
   position: absolute;
   z-index: -1;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
 }
 
+/* A fine grid, as on drawing paper, strongest in the far corner and gone before it reaches the words. */
 .hero::before {
-  width: 360px;
-  height: 360px;
-  right: 110px;
-  top: -70px;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 30px 30px;
+  mask-image: radial-gradient(110% 150% at 100% 0%, #000 0%, transparent 60%);
 }
 
+/* The brand's orange, as light behind the grid. */
 .hero::after {
-  width: 300px;
-  height: 300px;
-  right: -80px;
-  top: -150px;
+  width: 520px;
+  height: 520px;
+  right: -170px;
+  top: -300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent), transparent 66%);
 }
 
+/* The date as the kit's small label: Geist Mono, upper case, wide, in orange. */
 .hero-date {
-  font-size: 15px;
-  font-weight: 560;
-  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--on-hero-accent);
 }
 
 .hero h1 {
-  margin: 8px 0 10px;
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  margin: 10px 0 10px;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
 }
 
 .hero-sub {
   max-width: 54ch;
   font-size: 15.5px;
-  color: #ffffff;
+  color: rgba(255, 255, 255, 0.86);
 }
+
 
 /* ---------- Today ---------- */
 
+/*
+ * Daily attendance: the day's hours under the title, the clock, the one round button, the
+ * state with the time worked, and the two times punched. Each thing is said once.
+ */
 .today .card-head {
-  margin-bottom: 6px;
+  margin-bottom: 0;
 }
 
 .today .card-title {
-  font-size: 20px;
+  font-size: 19px;
 }
 
 /* The time now, on the clock of the place they work. */
 .today-clock {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  margin-top: 10px;
+  margin-top: 12px;
   font-family: var(--font-mono);
-  font-size: 27px;
+  font-size: 26px;
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-}
-
-.today-clock small {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--text-3);
+  text-align: center;
 }
 
 /*
- * The round button. The ring is one conic gradient: the part of the day done, in the dial's
- * colour, then the track. The face inside is the button itself.
+ * The round button. The ring is drawn: a track, and over it the part of the day done, with
+ * round ends. The face inside is the button itself. --dial colours the face and what is on
+ * it; --ring colours the ring when that is to differ (a lock is grey, the day it measures is not).
  */
 .dial {
   --dial: var(--tone, var(--accent));
   --ink: color-mix(in srgb, var(--dial) 62%, var(--text));
   position: relative;
-  width: 204px;
+  width: 172px;
   aspect-ratio: 1;
-  margin: 18px auto 0;
+  margin: 12px auto 0;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--dial) calc(var(--p, 0) * 1turn), var(--track) 0);
-  box-shadow: 0 0 48px -20px color-mix(in srgb, var(--dial) 55%, transparent);
+  box-shadow: 0 0 44px -20px color-mix(in srgb, var(--ring, var(--dial)) 55%, transparent);
 }
 
-/* The gap between the ring and the face. */
-.dial::before {
-  content: '';
+/* With nothing on it but the state, the dial takes less room. */
+.dial[data-quiet] {
+  width: 128px;
+}
+
+/* The drawing starts at three o'clock; turned a quarter back, the ring starts at the top. */
+.dial-ring {
   position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  background: var(--surface);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.dial-track,
+.dial-arc {
+  fill: none;
+  stroke-width: 5;
+}
+
+.dial-track {
+  stroke: var(--track);
+}
+
+.dial-arc {
+  stroke: var(--ring, var(--dial));
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s var(--ease);
+}
+
+/* Where half a day lies: a notch cut through the ring. The lock opens when the ring reaches it. */
+.dial-half {
+  stroke: var(--surface);
+  stroke-width: 1.8;
 }
 
 .dial-face {
   position: relative;
-  width: 168px;
+  width: 79%;
   aspect-ratio: 1;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 8px;
-  padding: 0 20px;
+  gap: 6px;
+  padding: 0 14px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--dial) 28%, var(--line));
   background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--dial) 16%, var(--inset)), var(--inset) 72%);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -185,7 +218,7 @@
 
 button.dial-face:hover {
   transform: scale(1.025);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--dial) 12%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dial) 12%, transparent);
 }
 
 button.dial-face:active {
@@ -198,6 +231,98 @@ button.dial-face:disabled {
   transform: none;
 }
 
+/* The print on the button: larger and finer than an icon, as it would look on a reader. */
+.dial-print {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+/*
+ * Waiting for a check-in. The whole ring takes the colour (green while checking in is on
+ * time, red once it would be a late entry), and three things move, slowly: a ring goes out
+ * from the button, the button's edge brightens and dims, and a line of light passes down the
+ * print. Under the pointer or the keyboard it holds still. The words below say the same
+ * thing as the colour, so nothing depends on seeing either.
+ */
+.dial[data-waiting] .dial-track {
+  stroke: color-mix(in srgb, var(--dial) 82%, var(--track));
+}
+
+.dial[data-waiting]::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--dial);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: call 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+@keyframes call {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.dial[data-waiting] .dial-face {
+  animation: blink 1.8s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    border-color: color-mix(in srgb, var(--dial) 80%, var(--line));
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--dial) 18%, transparent),
+      0 0 32px -4px color-mix(in srgb, var(--dial) 80%, transparent);
+  }
+}
+
+.dial[data-waiting] .dial-print::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--dial), transparent);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--dial) 55%, transparent);
+  opacity: 0;
+  animation: scan 2.6s ease-in-out infinite;
+}
+
+@keyframes scan {
+  10% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(44px);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateY(44px);
+    opacity: 0;
+  }
+}
+
+.dial[data-waiting]:is(:hover, :focus-within)::after,
+.dial[data-waiting]:is(:hover, :focus-within) .dial-face,
+.dial[data-waiting]:is(:hover, :focus-within) .dial-print::after {
+  animation: none;
+}
+
 /* While the day is running the glow breathes, slowly and only a little. */
 .dial[data-moving='true'] {
   animation: breathe 4.5s ease-in-out infinite;
@@ -205,162 +330,93 @@ button.dial-face:disabled {
 
 @keyframes breathe {
   50% {
-    box-shadow: 0 0 54px -16px color-mix(in srgb, var(--dial) 68%, transparent);
+    box-shadow: 0 0 50px -16px color-mix(in srgb, var(--ring, var(--dial)) 68%, transparent);
   }
 }
 
-.today-words {
+/* Under the button: the state, the time worked, and what else there is to say, each smaller than the last. */
+.today-state {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  margin-top: 16px;
+  gap: 4px;
+  margin-top: 12px;
   text-align: center;
 }
 
 .today-headline {
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   color: color-mix(in srgb, var(--tone, var(--text-2)) 62%, var(--text));
 }
 
-.today-lines {
-  display: grid;
-  gap: 4px;
-  max-width: 44ch;
+.today-worked {
   font-size: 13.5px;
   color: var(--text-2);
 }
 
-.today-flags {
-  justify-content: center;
-  margin-top: 12px;
-}
-
-/* The running day: time worked so far, what is still needed, and why it has stopped when it has. */
-.timer {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--inset);
-}
-
-.timer-main {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-}
-
-.timer-digits {
+.today-digits {
+  margin-left: 2px;
   font-family: var(--font-mono);
-  font-size: 30px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-.timer[data-moving='false'] .timer-digits {
-  color: var(--text-2);
-}
-
-.timer-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.timer-paused {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 550;
   color: var(--text);
 }
 
-.timer-paused svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--amber);
+/* A finished day's time is a figure in a sentence, not a running clock. */
+.today-worked b {
+  font-weight: 700;
+  color: var(--text);
 }
 
-.progress {
-  position: relative;
-  height: 8px;
-  border-radius: 99px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.progress i {
-  display: block;
-  height: 100%;
-  width: calc(var(--p) * 100%);
-  border-radius: inherit;
-  background: var(--green);
-  transition: width 0.4s var(--ease);
-}
-
-/* Where half a day lies on the way to a full one. */
-.progress-mark {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--at) * 100%);
-  width: 2px;
-  background: var(--inset);
-}
-
-.timer-caption {
-  margin-top: 7px;
-  font-size: 13px;
+.today-worked[data-moving='false'] .today-digits {
   color: var(--text-2);
 }
 
-.timer-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 26px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+.today-lines {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  max-width: 46ch;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
 }
 
-.timer-facts dt {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-3);
+.today-lines:empty {
+  display: none;
 }
 
-.timer-facts dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.today-paused svg {
+  margin-right: 5px;
+  vertical-align: -2px;
+  color: var(--amber);
 }
 
-/* The two times recorded for the day, side by side. */
+.today-flags {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* The two times recorded for the day, side by side: morning and evening. */
 .punches {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0 0;
+  gap: 10px;
+  max-width: 420px;
+  margin: 14px auto 0;
 }
 
 .punches > div {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  padding: 14px 10px;
+  gap: 2px;
+  padding: 10px 8px 11px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--inset);
 }
 
@@ -368,29 +424,28 @@ button.dial-face:disabled {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-2);
 }
 
 .punches > div:first-child dt svg {
-  color: var(--amber);
+  color: var(--orange);
 }
 
 .punches > div:last-child dt svg {
-  color: var(--red);
+  color: var(--violet);
 }
 
 .punches dd {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
 .punches dd .none {
-  font-size: 14.5px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--text-3);
 }
 
@@ -398,7 +453,8 @@ button.dial-face:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 14px;
+  max-width: 420px;
+  margin: 12px auto 0;
 }
 
 .today-actions .btn {
@@ -407,6 +463,23 @@ button.dial-face:disabled {
 
 .today .today-more {
   text-align: center;
+}
+
+/* How a punch is recorded, said plainly at the foot. */
+.today-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  margin: 12px auto 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.today-note svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 /* What a check-out will mean, read before it is confirmed. */
@@ -467,9 +540,10 @@ button.dial-face:disabled {
   gap: 12px;
   margin: 0;
   font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
   font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.028em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -522,23 +596,85 @@ button.dial-face:disabled {
   color: var(--text-3);
 }
 
+/* Four across, in one row: the dashboard's month. Where the block itself is narrow they stand two by two. */
+.tiles.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* The block is measured, not the window: beside the Today card it can be narrow on a wide screen.
+   (It holds no dialog, so making it a container moves nothing that is placed against the window.) */
+.month {
+  container-type: inline-size;
+}
+
+/* Short of room, the tiles tighten before they give up the row... */
+@container (max-width: 700px) {
+  .month .tiles.four {
+    gap: 10px;
+  }
+  .month .tiles.four > div:has(.tile-icon) {
+    padding: 16px 14px 14px;
+  }
+  .month .tiles.four > div:has(.tile-icon) dd {
+    gap: 12px;
+    font-size: 26px;
+  }
+  .month .tiles.four dd small {
+    font-size: 12px;
+  }
+  .month .tiles.four dt {
+    font-size: 13px;
+  }
+  .month .tiles.four .tile-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+}
+
+/* ...and only then stand two by two. */
+@container (max-width: 520px) {
+  .month .tiles.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .month .tiles.four > div:has(.tile-icon) {
+    padding: 16px;
+  }
+}
+
 /* On the dashboard the month has no card around it: each number is a card of its own, on the page. */
 .month .card-head {
   margin-bottom: 12px;
   padding: 0 4px;
 }
 
+/* Each tile carries a breath of its own colour in the far corner, behind the icon's row. */
 .month .tiles > div:has(.tile-icon) {
   justify-content: flex-start;
-  padding: 20px 22px;
+  gap: 6px;
+  padding: 20px 20px 18px;
   border-radius: var(--r-lg);
-  background: var(--surface);
+  background:
+    radial-gradient(150px 110px at 100% 0%, color-mix(in srgb, var(--tone) 13%, transparent), transparent 72%),
+    var(--surface);
   box-shadow: var(--card-shadow);
 }
 
 .month .tiles > div:has(.tile-icon) dd {
-  gap: 12px;
-  font-size: 29px;
+  gap: 16px;
+  font-size: 31px;
+}
+
+.month .tiles dt {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.month .tile-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
 }
 
 .month .tiles > div:has(.tile-icon) .tile-icon {
@@ -678,29 +814,21 @@ button.dial-face:disabled {
   .hero h1 {
     font-size: 26px;
   }
-  .hero::before {
-    right: -40px;
-  }
-  .hero::after {
-    display: none;
-  }
-  .dial {
-    width: 188px;
-  }
-  .dial-face {
-    width: 154px;
-  }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tiles > div:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+  .tiles.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .month .tiles > div:has(.tile-icon) {
     padding: 16px;
   }
   .month .tiles > div:has(.tile-icon) dd {
-    font-size: 25px;
+    gap: 12px;
+    font-size: 26px;
   }
   /* The date and the hours on one line, the status and the times beneath. */
   .day-row {

@@ -28,6 +28,8 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--font-display);
+  /* The kit sets its headings at the largest optical size: tighter, with more contrast. */
+  font-variation-settings: 'opsz' 96;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -57,9 +59,10 @@ a {
   text-decoration: none;
 }
 
+/* The kit's focus: 2 px of the focus colour, 3 px clear of the thing. Never removed. */
 :focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 2px;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -72,9 +75,31 @@ a {
   scrollbar-color: var(--track) transparent;
 }
 
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: var(--track);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--line-strong);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* A figure in a table or a line of text: Geist Mono, as the kit asks, every digit the same width. */
 .num {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 
@@ -108,10 +133,11 @@ a {
   }
 }
 
+/* A dialog or a menu grows a little as it arrives, from where the eye already is. */
 @keyframes pop {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(10px) scale(0.975);
   }
 }
 

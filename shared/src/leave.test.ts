@@ -20,11 +20,14 @@ import {
   leaveApprovalVerdict,
   leaveCancelVerdict,
   leaveDatesInWords,
+  leaveMonths,
   leaveOnDate,
   leavePendingOn,
   leaveYearLabel,
   leaveYearOf,
   leaveYearRange,
+  monthlyInWords,
+  monthlyShare,
   runLength,
   spansOverlap,
   startingEntry,
@@ -198,6 +201,94 @@ describe('what an account is owed', () => {
   it('reads an account with what it is owed added in', () => {
     const view = withDue(EMPTY_ACCOUNT, { policy: { entries: [entry()] }, types: [CASUAL], year: 2026, startMonth: 1, today: '2026-06-01', serviceStart: null, previous: null, at: 'now' });
     expect(balanceOf(view, 'lt_casual')).toMatchObject({ granted: 12, balance: 12, available: 12 });
+  });
+});
+
+describe('leave given month by month', () => {
+  const monthly = (more: Partial<PolicyEntry> = {}) => entry({ accrual: 'monthly', ...more });
+  const due = (facts: AccountFacts, more: Partial<Parameters<typeof dueEntries>[1]> = {}) =>
+    dueEntries(facts, { policy: { entries: [monthly()] }, types: [CASUAL], year: 2026, startMonth: 1, today: '2026-03-10', serviceStart: '2024-06-01', previous: null, at: 'now', ...more });
+  const stored = (entries: AccountEntry[], bookings: LeaveBooking[] = []): AccountFacts => ({ entries, bookings, carried: true });
+  const periods = (entries: AccountEntry[]) => entries.map((e) => [e.period ?? null, e.days]);
+
+  it('gives each month a share in half days, the twelve adding up to the year exactly', () => {
+    expect(Array.from({ length: 12 }, (_, i) => monthlyShare(12, i + 1))).toEqual(Array(12).fill(1));
+    expect(Array.from({ length: 4 }, (_, i) => monthlyShare(15, i + 1))).toEqual([1, 1.5, 1, 1.5]);
+    expect(Array.from({ length: 3 }, (_, i) => monthlyShare(8, i + 1))).toEqual([0.5, 0.5, 1]);
+    for (let annual = 0; annual <= 40; annual += 0.5) {
+      expect(Array.from({ length: 12 }, (_, i) => monthlyShare(annual, i + 1)).reduce((a, b) => a + b, 0), `${annual} a year`).toBe(annual);
+    }
+    expect([monthlyInWords(12), monthlyInWords(6), monthlyInWords(24), monthlyInWords(15)]).toEqual(['1 day', 'half a day', '2 days', '1 to 1.5 days']);
+  });
+
+  it('names the twelve months of a leave year, whichever month it starts in', () => {
+    expect(leaveMonths(2026, 1)[0]).toEqual({ period: '2026-01', from: '2026-01-01', label: 'January 2026' });
+    expect(leaveMonths(2026, 1)[11]?.period).toBe('2026-12');
+    expect(leaveMonths(2026, 4).map((m) => m.period).slice(8, 10)).toEqual(['2026-12', '2027-01']);
+    expect(leaveMonths(2026, 4)[11]).toEqual({ period: '2027-03', from: '2027-03-01', label: 'March 2027' });
+  });
+
+  it('gives every month that has begun, once: on 10 March, January to March', () => {
+    const owed = due(EMPTY_ACCOUNT);
+    expect(periods(owed.entries)).toEqual([['2026-01', 1], ['2026-02', 1], ['2026-03', 1]]);
+    expect(owed.entries[0]).toMatchObject({ kind: 'grant', by: null, note: 'Allowance for January 2026' });
+    // The rest of March brings nothing more; 1 April brings April's day, and only that.
+    expect(due(stored(owed.entries), { today: '2026-03-31' }).entries).toEqual([]);
+    expect(periods(due(stored(owed.entries), { today: '2026-04-01' }).entries)).toEqual([['2026-04', 1]]);
+    // A policy made more generous gives more from the next month on; months already given stay.
+    expect(periods(due(stored(owed.entries), { today: '2026-04-01', policy: { entries: [monthly({ annualDays: 24 })] } }).entries)).toEqual([['2026-04', 2]]);
+  });
+
+  it('keeps a day not taken for the months after', () => {
+    // One day taken in January, none in February: by March, two are left, and April adds one more.
+    const january = booking('2026-01-20', '2026-01-20', { state: 'taken' });
+    const march = withDue(stored([], [january]), { policy: { entries: [monthly()] }, types: [CASUAL], year: 2026, startMonth: 1, today: '2026-03-10', serviceStart: null, previous: null, at: 'now' });
+    expect(balanceOf(march, 'lt_casual')).toMatchObject({ granted: 3, taken: 1, available: 2 });
+    const april = withDue(march, { policy: { entries: [monthly()] }, types: [CASUAL], year: 2026, startMonth: 1, today: '2026-04-01', serviceStart: null, previous: null, at: 'now' });
+    expect(balanceOf(april, 'lt_casual')).toMatchObject({ granted: 4, available: 3 });
+  });
+
+  it('starts someone who joins mid-year from the month they join', () => {
+    expect(periods(due(EMPTY_ACCOUNT, { serviceStart: '2026-02-15' }).entries)).toEqual([['2026-02', 1], ['2026-03', 1]]);
+    expect(due(EMPTY_ACCOUNT, { serviceStart: '2026-07-01' }).entries).toEqual([]);
+    // A leave year from April: in May 2027 it is the second month of leave year 2027.
+    expect(periods(due(EMPTY_ACCOUNT, { year: 2027, startMonth: 4, today: '2027-05-02', policy: { entries: [monthly({ annualDays: 15 })] } }).entries)).toEqual([['2027-04', 1], ['2027-05', 1.5]]);
+  });
+
+  it('gives nothing month by month where this year was given in full; switched back, gives the rest of the year at once', () => {
+    expect(due(stored([grant(12)])).entries).toEqual([]);
+    const threeMonths = due(EMPTY_ACCOUNT).entries;
+    const rest = due(stored(threeMonths), { policy: { entries: [entry()] } }).entries;
+    expect(rest).toMatchObject([{ kind: 'grant', days: 9, note: 'Allowance for 2026, the rest of the year' }]);
+    expect(rest[0]?.period).toBeUndefined();
+  });
+
+  it('gives nothing for months that have not begun, so next year’s account starts empty', () => {
+    expect(due(EMPTY_ACCOUNT, { year: 2027, today: '2026-12-20' }).entries).toEqual([]);
+  });
+
+  it('gives a year that is over the months it had not yet been given, so what is carried forward from it is right', () => {
+    const toOctober = due(EMPTY_ACCOUNT, { today: '2026-10-05' }).entries;
+    expect(toOctober).toHaveLength(10);
+    const closedYear = due(stored(toOctober), { today: '2027-01-05', closed: true });
+    expect(periods(closedYear.entries)).toEqual([['2026-11', 1], ['2026-12', 1]]);
+    // A kind this closed year was never given in gets nothing new.
+    expect(due(EMPTY_ACCOUNT, { today: '2027-01-05', closed: true }).entries).toEqual([]);
+
+    // The new year: January's day, and up to 5 carried from the 12 given less 4 taken.
+    const lastYear = stored([...toOctober, ...closedYear.entries], [booking('2026-05-04', '2026-05-07', { days: 4, state: 'taken' })]);
+    const owed = due(EMPTY_ACCOUNT, { year: 2027, today: '2027-01-05', previous: lastYear, policy: { entries: [monthly({ carryForwardMax: 5 })] } });
+    expect(owed.entries).toMatchObject([
+      { kind: 'grant', days: 1, period: '2027-01', note: 'Allowance for January 2027' },
+      { kind: 'carry_forward', days: 5, note: 'Carried forward from 2026' },
+    ]);
+  });
+
+  it('is checked like any rule, and a request it cannot cover says when more comes', () => {
+    const bad = validateLeavePolicy({ name: 'Standard', approver: 'manager', entries: [entry({ accrual: 'weekly' as never })] }, [{ id: 'lt_casual' }]);
+    expect(Object.keys(bad)).toEqual(['entries.lt_casual.accrual']);
+    const short = check(ask(THU, FRI), { entry: monthly(), account: account([{ ...grant(1), period: '2026-12' }]) });
+    expect(short.errors.leaveTypeId).toBe('This needs 2 days of Casual leave and you have 1 day available. Casual leave is given month by month: 1 day more on the 1st of each month.');
   });
 });
 

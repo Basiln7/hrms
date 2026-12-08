@@ -1,6 +1,7 @@
 import {
   addDays,
   assignmentOn,
+  checkOutLockInWords,
   closableUntil,
   composeToday,
   dayInWords,
@@ -10,6 +11,7 @@ import {
   holidayLookup,
   leaveOnDate,
   leavePendingOn,
+  liveDay,
   localDateOf,
   localParts,
   monthOf,
@@ -286,7 +288,13 @@ async function requireOpenDay(ctx: RequestContext, now: Date) {
 /** Checks the signed-in person out of their open day, now. A break still running ends with it. */
 export async function checkOut(ctx: RequestContext, userAgent?: string): Promise<TodayPayload> {
   const now = clock.now();
-  const { doc } = await requireOpenDay(ctx, now);
+  const { doc, person } = await requireOpenDay(ctx, now);
+  // A working day cannot be closed before half of it is worked (plan.md, D97). The page shows a lock
+  // until then; this is what holds it. The count is the one the page shows, read on the server's clock.
+  const before = await todayFor(ctx.employee, { now, person });
+  const live = liveDay(before, now);
+  const locked = live ? checkOutLockInWords(before, live) : null;
+  if (locked) throw conflict(`You cannot check out yet. ${locked} If you have to leave before that, ask for a correction of the check-out once the day has closed.`);
   const at = now.toISOString();
   const result = await db().attendanceDays.updateOne(
     { _id: doc._id, checkInAt: { $ne: null }, checkOutAt: null },

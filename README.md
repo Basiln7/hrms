@@ -1,6 +1,6 @@
-# Delta HRMS
+# Any Items HRMS
 
-A basic HRMS for Delta: attendance, a work schedule per employee, holidays, leave, attendance
+A basic HRMS for Any Items: attendance, a work schedule per employee, holidays, leave, attendance
 corrections, announcements and reports.
 
 **It was built in ten phases, and all ten are done.** What it does: first-run setup, sign-in
@@ -8,10 +8,18 @@ and sign-out, four roles with their permissions enforced by the API, employees a
 departments, a work schedule per employee with its history, check-in, check-out and breaks
 from the home page with a live timer, the attendance calendar month by month for yourself and
 for the people you may see, holiday calendars and each person's holidays, attendance
-corrections with approval, leave (kinds, policies, balances, requests and approval),
+corrections with approval, leave (kinds, policies given yearly or month by month, balances,
+requests and approval),
 announcements, an overview of any day, attendance records, reports with CSV download, the
 audit log, a profile page and company settings. `plan.md` has the full plan, the decisions
 behind it, and for each phase what was built, how it was tested and what was left out.
+
+**New to it?** Start with the beginner's guide, `docs/workflow-guide.md`: the four roles,
+who confirms what, and one story (an employee's late day, a forgotten check-out and a day of
+leave) from the employee up to the Admin, with the steps for what each role can do: adding
+an employee, schedules, holidays, one casual leave a month, announcements, direct corrections
+and roles. The walkthrough video tells the same story on the real screens: `docs/video/any-items-hrms-workflow.mp4`, with captions in the `.srt` beside it.
+`tools/walkthrough/README.md` says how the video is made, tested and made again.
 
 ## What it is built with
 
@@ -24,6 +32,13 @@ The same stack as the Delta Sales CRM, at the same versions.
 | Database | MongoDB (official driver) |
 | Tests | Vitest |
 
+The look is the **Any Items** brand (brand kit v1.1.0): the Play-Tag logo, orange `#FF6A1A` for
+what is selected, ink for reading and for the primary button, warm neutrals, Bricolage
+Grotesque for headings, Geist for text and Geist Mono for figures. The fonts are installed
+from npm and served by the app itself. Every colour is a token in
+`frontend/src/styles/tokens.css`; the logo is the kit's own drawing,
+`frontend/src/components/brand/AnyItemsLogo.tsx`, copied unchanged.
+
 ## Layout
 
 An npm workspace with three packages, one folder each.
@@ -35,6 +50,8 @@ shared/              Types and rules used by BOTH of the above
 docker-compose.yml   An optional local MongoDB
 package.json         The workspace: one install, one set of commands
 plan.md              The plan, the decisions, and the record of each phase
+docs/                The beginner's guide and the walkthrough video
+tools/walkthrough/   Makes the video from the real app (not part of the HRMS, never deployed)
 ```
 
 The frontend and the backend never import from each other. Each imports only from `shared`
@@ -58,8 +75,8 @@ Then open http://localhost:5174.
 - These ports, the database name and the session cookie's name are all different from the
   Sales CRM's, so both can run on one machine at once.
 - No MongoDB installed? `docker compose up -d` starts one on the default port.
-- To change a setting, copy `backend/.env.example` to `backend/.env`. In development every
-  setting has a working default.
+- Settings are in `backend/.env` (not in git; copy `backend/.env.example` to make one). In
+  development every setting has a working default, so the file is optional.
 
 ### The first time
 
@@ -116,8 +133,9 @@ Run these from the project root.
 | `npm test` | Runs all tests. The API tests need MongoDB and use a throwaway database that is dropped afterwards. Without MongoDB they show as skipped, which means not run |
 | `npm run qa` | Runs only the QA suite (it is part of `npm test` too): every route as every role, the attack checks, and the lists with 500 people behind them. Add `-- --reporter=verbose` to see the times it measured |
 | `npm run typecheck` | Type-checks all three packages |
-| `npm run build` | Builds the web app into `frontend/dist` |
-| `npm start` | Starts the API without file watching |
+| `npm run build` | Type-checks, then builds the web app into `frontend/dist` and the API into `backend/dist/server.js` |
+| `npm start` | Runs the built server in production mode: the API and the web app on one port. Needs `npm run build` first |
+| `npm run secret` | Prints a long random value, for `SETUP_CODE` |
 | `npm run seed` | Fills an empty database with the sample company |
 | `npm run seed -- --reset` | Wipes this app's database and fills it again |
 | `npm run seed -- --history` | With either of the two above: also three weeks of sample attendance |
@@ -216,6 +234,11 @@ The rules behind it:
   yesterday's night shift. A forgotten check-out can be made until the schedule's "close
   after" time has passed or check-in opens for the next working day, whichever comes first;
   after that the day reads Unresolved (or what the schedule says) and needs a correction.
+- **No check-out before half a day is worked.** On a working day `/check-out` answers 409,
+  with when it opens, while checking out would make the day count as absent. The home page
+  shows a lock until then; the server is what holds it. A day off or a day of approved leave
+  is not held. Leaving earlier means leaving the day open and asking for a correction of the
+  check-out, which an approver decides (plan.md, D97).
 - **Every working day is accounted for exactly once**: worked + leave + absent + unresolved
   = 1. A day is called absent only once it is over, never while there is still time to
   arrive.
@@ -462,21 +485,73 @@ feature. They run with `npm test`, and on their own with `npm run qa`.
 
 ## Production
 
-`NODE_ENV=production npm start` after `npm run build` runs the API and serves the built web
-app from the same address: one thing to deploy, behind HTTPS (the session cookie is marked
-Secure there, so browsers send it only over HTTPS).
+One thing to deploy. The built server answers the API and serves the web app from the same
+address, on Node and five packages (express, mongodb, helmet, cookie-parser, zod): no
+TypeScript and no development tool is needed to run it.
 
-- `MONGODB_URI` and `WEB_ORIGIN` must be set. The server refuses to start without them.
-- First-run setup asks for `SETUP_CODE` (at least 16 characters), so a fresh address cannot
-  be claimed by whoever finds it first. Without one, setup is switched off. Remove it once
-  setup is done.
-- A `PORT` set by the hosting platform is used when `API_PORT` is not set.
-- Behind a load balancer or a proxy, set `TRUST_PROXY` to how many of them there are
-  (usually 1). Without it the server still works and is safe, but everyone appears to come
-  from the proxy's address: in the audit log, and to the sign-in limit, which then counts per
-  email alone.
-- Before going live, run `npm audit` and read what it says about the packages. It was not
-  run while building this, because it sends the list of packages to the npm registry.
+```bash
+npm ci
+npm run build
+npm start
+```
+
+### Settings
+
+Every setting comes from the environment. `npm start` also reads `backend/.env.production`
+when it exists (otherwise `backend/.env`); a real environment variable always wins, so a
+hosting platform's own settings page works with no file at all. Copy
+`backend/.env.production.example` to start. Neither file is in git.
+
+| Setting | In production | What it is |
+|---|---|---|
+| `MONGODB_URI` | required | Where MongoDB is, with its user and password: `mongodb+srv://USER:PASSWORD@…` or `mongodb://USER:PASSWORD@HOST:27017` |
+| `MONGODB_DB` | `delta_hrms` | The database this app keeps to |
+| `WEB_ORIGIN` | required | The https address people open. Requests that change anything are accepted only from it |
+| `SETUP_CODE` | for first-run setup | Asked for when the first Admin is created. At least 16 characters; `npm run secret` prints one. Remove it afterwards |
+| `TRUST_PROXY` | usually `1` | How many proxies are in front (the one that provides HTTPS counts) |
+| `API_PORT` | `4200`, or the platform's `PORT` | The port to listen on |
+| `SESSION_DAYS` | `30` | How long "remember me" lasts |
+| `NODE_ENV` | `production` | The built server is production unless told otherwise |
+
+There is no JWT secret and no cookie secret. A session is a random token in an httpOnly,
+Secure cookie; the database keeps only its hash, and signing out, a password change or
+deactivation ends it on the server. Nothing is signed, so there is no signing key to keep.
+The secrets are `MONGODB_URI` (it carries the database password) and `SETUP_CODE`.
+
+The server refuses to start when `MONGODB_URI` or `WEB_ORIGIN` is missing, when the address
+is not a MongoDB one, or when the setup code is too short, and says which. It never prints a
+setting's value. When it starts in production it also lists what should be put right before
+going live: a database address with no user, an address that is not https, no `TRUST_PROXY`
+behind HTTPS, a setup code left in place after setup.
+
+### Going live
+
+1. **MongoDB.** Use one that asks for a password and is not open to the internet (MongoDB
+   Atlas, or your own with authentication on). Give this app a user of its own and put the
+   address in `MONGODB_URI`. The indexes are created when the server starts.
+2. **HTTPS.** Put the server behind a proxy or a platform that provides it. Set `WEB_ORIGIN`
+   to the https address and `TRUST_PROXY` to the number of proxies. The session cookie is
+   marked Secure, so over plain http nobody could stay signed in.
+3. **The first Admin.** Set `SETUP_CODE`, start the server, open the address and set up the
+   company. Then remove `SETUP_CODE` and restart. Without a code, setup is switched off, so a
+   fresh address cannot be claimed by whoever finds it first.
+4. **Watching it.** `GET /api/health` answers 200 when the API and MongoDB both answer, and
+   503 when the API is up and cannot reach its data.
+5. **Keeping it running.** Run it under something that starts it again if it stops (the
+   platform, systemd, pm2). On SIGTERM it finishes the requests in flight and closes the
+   database connection.
+6. **Backups.** The records are the database: back it up (Atlas does; otherwise
+   `mongodump --uri "<MONGODB_URI>" --db delta_hrms` on a schedule), and try a restore once.
+7. **Updating.** Get the new code, `npm ci`, `npm run build`, restart.
+
+To rehearse on your own machine, `npm run build` and `npm start` with a
+`backend/.env.production` that points at a database of its own and at
+`http://localhost:<port>`: browsers accept the Secure cookie on localhost.
+
+The sample company cannot be created in production: `npm run seed` refuses.
+
+Before going live, run `npm audit` and read what it says about the packages. It was not
+run while building this, because it sends the list of packages to the npm registry.
 
 ## Known limits
 

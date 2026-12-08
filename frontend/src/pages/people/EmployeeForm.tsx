@@ -167,7 +167,7 @@ export function EmployeeForm({ employee, onClose, onSaved }: EmployeeFormProps) 
               </select>
             )}
           </FormField>
-          <FormField label="Reports to" aside="optional" error={errors.managerId} hint={<span className="field-hint">A Manager, HR or Admin. Their manager sees their records and decides their requests.</span>}>
+          <FormField label="Reports to" aside="optional" error={errors.managerId} hint={<span className="field-hint">Sees their records and decides their requests.</span>}>
             {({ id, describedBy, invalid }) => (
               <select id={id} className="select" value={form.managerId ?? ''} onChange={(e) => set('managerId', e.target.value || null)} aria-describedby={describedBy} aria-invalid={invalid}>
                 <option value="">Nobody</option>
@@ -179,13 +179,13 @@ export function EmployeeForm({ employee, onClose, onSaved }: EmployeeFormProps) 
               </select>
             )}
           </FormField>
-          <FormField label="Joined the company" aside="optional" error={errors.joinDate} hint={<span className="field-hint">For the record. Attendance counts from their first schedule, not from this date.</span>}>
+          <FormField label="Joined the company" aside="optional" error={errors.joinDate} hint={<span className="field-hint">For the record only.</span>}>
             {({ id, describedBy, invalid }) => <input id={id} className="input" type="date" value={form.joinDate ?? ''} onChange={(e) => set('joinDate', e.target.value || null)} aria-describedby={describedBy} aria-invalid={invalid} />}
           </FormField>
 
           {adding && can('schedules.manage') && (
             <>
-              <FormField label="Work schedule" aside="optional" error={errors['schedule.scheduleId']} hint={<span className="field-hint">{chosen ? rulesHeadline(chosen.rules) : 'Without one they cannot check in. It can be given later from their page.'}</span>}>
+              <FormField label="Work schedule" aside="optional" error={errors['schedule.scheduleId']} hint={<span className="field-hint">{chosen ? rulesHeadline(chosen.rules) : 'Needed to check in. Can be given later.'}</span>}>
                 {({ id, describedBy, invalid }) => (
                   <select id={id} className="select" value={scheduleId} onChange={(e) => setScheduleId(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid}>
                     <option value="">No schedule yet</option>
@@ -198,14 +198,14 @@ export function EmployeeForm({ employee, onClose, onSaved }: EmployeeFormProps) 
                 )}
               </FormField>
               {scheduleId && (
-                <FormField label="Schedule starts on" required error={errors['schedule.effectiveFrom']} hint={<span className="field-hint">Today at the earliest. Attendance counts from this day.</span>}>
+                <FormField label="Schedule starts on" required error={errors['schedule.effectiveFrom']} hint={<span className="field-hint">Today at the earliest.</span>}>
                   {({ id, describedBy, invalid }) => <input id={id} className="input" type="date" min={addDays(tomorrow, -1)} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} />}
                 </FormField>
               )}
             </>
           )}
 
-          {adding && <p className="note full">Their employee code and a temporary password are made when you add them. The password is shown once, for you to pass on.</p>}
+          {adding && <p className="note full">An employee code and a temporary password are created. The password is shown once.</p>}
           {failure && (
             <div className="form-error full" role="alert">
               {failure}

@@ -1,7 +1,10 @@
 import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import '@fontsource-variable/figtree';
+// The brand's three fonts, self-hosted. Bricolage Grotesque with its optical-size axis, for headings at the kit's opsz 96.
+import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import './styles/index.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';

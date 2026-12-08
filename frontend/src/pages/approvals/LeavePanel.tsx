@@ -63,7 +63,7 @@ function DecideDialog({ item, approving, onClose, onDecided, onStale }: { item: 
       }
     >
       <p className="muted" style={{ marginBottom: 14 }}>
-        {approving ? `${what} becomes approved leave: those days read as leave in their calendar, and the days come off their balance.` : `${what} is not granted, and the days are available to them again. ${item.employeeName} sees your reason.`}
+        {approving ? `${what} becomes approved leave and comes off their balance.` : `${what} is not granted, and the days are available to them again. ${item.employeeName} sees your reason.`}
       </p>
       <FormField label={approving ? 'Comment' : 'Reason'} aside={approving ? 'optional' : undefined} required={!approving} error={error}>
         {({ id, describedBy, invalid }) => <textarea id={id} className="textarea" value={note} onChange={(e) => setNote(e.target.value)} maxLength={REASON_MAX} aria-describedby={describedBy} aria-invalid={invalid} />}
@@ -223,7 +223,7 @@ export function LeavePanel({ view, onChanged }: { view: 'inbox' | 'decided'; onC
           <Empty
             icon={<Inbox size={30} />}
             title={view === 'inbox' ? 'No leave is waiting for you' : 'No leave has been decided yet'}
-            body={view === 'inbox' ? 'When someone you decide for asks for leave, it appears here. Your own requests go to someone else.' : 'Leave that was approved, rejected or cancelled is listed here.'}
+            body={view === 'inbox' ? 'Leave requests for you to decide appear here.' : 'Decided and cancelled leave appears here.'}
           />
         </section>
       ) : view === 'inbox' ? (

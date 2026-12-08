@@ -25,9 +25,9 @@ function Details({ row }: { row: AuditRow }) {
           <dd className={row.ip ? undefined : 'none'}>{row.ip ?? 'Not recorded'}</dd>
         </div>
       </dl>
-      {row.selfAdministered && <p className="note">Done on their own record, as the only HR or Admin in the company at the time.</p>}
+      {row.selfAdministered && <p className="note">On their own record, as the only HR or Admin at the time.</p>}
       {nothing ? (
-        <p className="muted">Nothing more was kept for this action than the line above.</p>
+        <p className="muted">No further detail was kept.</p>
       ) : (
         <div className="audit-change">
           {row.before !== undefined && (
@@ -90,7 +90,7 @@ export default function AuditLog() {
       <div className="page-head">
         <div>
           <h1>Audit log</h1>
-          <p>{data ? `${data.total} ${data.total === 1 ? 'action' : 'actions'}${filtered ? ' match' : ' recorded'}, newest first. The log can only be read.` : 'Every HR and admin action: who, when, about whom, and what changed.'}</p>
+          <p>{data ? `${data.total} ${data.total === 1 ? 'action' : 'actions'}${filtered ? ' match' : ' recorded'}, newest first. Read-only.` : 'Every HR and admin action.'}</p>
         </div>
       </div>
 
@@ -151,7 +151,7 @@ export default function AuditLog() {
         ) : !data ? (
           <SkeletonLines lines={8} />
         ) : data.items.length === 0 ? (
-          <Empty icon={<ScrollText size={30} />} title={filtered ? 'Nothing matches' : 'Nothing has been recorded yet'} body={filtered ? 'Try other dates or fewer filters.' : 'Every HR and admin action is written here as it happens.'} />
+          <Empty icon={<ScrollText size={30} />} title={filtered ? 'Nothing matches' : 'Nothing has been recorded yet'} body={filtered ? 'Try other dates or fewer filters.' : 'HR and admin actions appear here.'} />
         ) : (
           <div className="table-wrap">
             <table className="table">

@@ -67,7 +67,7 @@ function DecideDialog({ item, approving, onClose, onDecided, onStale }: { item: 
     >
       <p className="muted" style={{ marginBottom: 14 }}>
         {approving
-          ? `${dayTitle(item.date)} is changed as asked: ${changeInWords(item.requested, item.date, item.timeZone).join(', ').toLowerCase()}. What was recorded before stays in the day’s history.`
+          ? `${dayTitle(item.date)} is changed as asked: ${changeInWords(item.requested, item.date, item.timeZone).join(', ').toLowerCase()}. The earlier record stays in its history.`
           : `${dayTitle(item.date)} stays as it is. ${item.employeeName} sees your reason.`}
       </p>
       <FormField label={approving ? 'Comment' : 'Reason'} aside={approving ? 'optional' : undefined} required={!approving} error={error}>
@@ -215,7 +215,7 @@ function CorrectionsPanel({ view, onChanged }: { view: View; onChanged: () => vo
           <Empty
             icon={<Inbox size={30} />}
             title={view === 'inbox' ? 'No correction is waiting for you' : 'No correction has been decided yet'}
-            body={view === 'inbox' ? 'When someone you decide for asks for a correction, it appears here. Your own requests go to someone else.' : 'Requests that were approved, rejected or cancelled are listed here.'}
+            body={view === 'inbox' ? 'Correction requests for you to decide appear here.' : 'Decided and cancelled requests appear here.'}
           />
         </section>
       ) : view === 'inbox' ? (
@@ -279,7 +279,7 @@ export default function Approvals() {
       <div className="page-head">
         <div>
           <h1>Approvals</h1>
-          <p>{kind === 'leave' ? 'Leave people have asked for. The days are held from the moment a request is sent; approving makes them leave in the calendar.' : 'Attendance corrections people have asked for. Approving changes the day; what was recorded before is kept in its history.'}</p>
+          <p>{kind === 'leave' ? 'Leave requests from your people.' : 'Attendance corrections from your people.'}</p>
         </div>
       </div>
 

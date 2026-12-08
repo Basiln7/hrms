@@ -5,16 +5,24 @@ import { useTheme } from '../context/ThemeContext';
 import { serverNow } from '../lib/serverClock';
 import { timeZoneOptions } from '../lib/timeZones';
 import { FormField } from './FormField';
-import { BrandMark, Empty } from './ui';
+import { AnyItemsLogo, AnyItemsSymbol } from './brand/AnyItemsLogo';
+import { Empty } from './ui';
 
-/** The product's name beside its mark, as on the sidebar and the sign-in card. */
-export function Brand() {
+/**
+ * The Any Items logo with the product's name beside it, as on the sidebar and the sign-in card.
+ * The logo is the brand kit's own drawing (v1.1.0, the Play-Tag), never retyped: ink "Any" on a
+ * light page, white "Any" on a dark one (`reversed`), and the tile alone where the sidebar is
+ * folded. It is 36 px tall: the tile fills the whole height, so the name's letters are a third of it.
+ */
+export function Brand({ reversed = false }: { reversed?: boolean }) {
+  // Both forms are drawn and the theme on the page shows one, so the logo is right whatever set the
+  // theme (the toggle, the device, the script that runs before the first paint).
   return (
-    <div className="brand">
-      <BrandMark />
-      <span className="brand-name">
-        Delta<small>Human Resources</small>
-      </span>
+    <div className="brand" data-reversed={reversed || undefined}>
+      <AnyItemsLogo className="brand-logo for-light" variant="color" height={36} title="Any Items" />
+      <AnyItemsLogo className="brand-logo for-dark" variant="reversed" height={36} title="Any Items" />
+      <AnyItemsSymbol className="brand-symbol" size={36} />
+      <span className="brand-product">HRMS</span>
     </div>
   );
 }
@@ -31,7 +39,7 @@ export function ThemeToggle({ className = 'icon-btn' }: { className?: string }) 
 export function NoAccess({ section }: { section: string }) {
   return (
     <section className="card">
-      <Empty icon={<Lock size={32} />} title={`${section} is not available for your role`} body="If you need it for your work, ask an Admin to change your role." heading />
+      <Empty icon={<Lock size={32} />} title={`${section} is not available for your role`} body="Ask an Admin if you need access." heading />
     </section>
   );
 }
@@ -66,8 +74,8 @@ export function TimeZoneField({ value, onChange, error, label = 'Time zone' }: {
     <FormField
       label={label}
       required
-      error={error ?? (zone && !valid ? 'That is not a time zone. Choose one from the list, for example Asia/Kolkata.' : undefined)}
-      hint={there ? <span className="field-hint">It is {there.time} on {WEEKDAY_NAMES[there.weekday]} there now.</span> : <span className="field-hint">Start typing a region or city, for example Asia/Kolkata or Asia/Dubai.</span>}
+      error={error ?? (zone && !valid ? 'Not a time zone. Choose one from the list.' : undefined)}
+      hint={there ? <span className="field-hint">It is {there.time} on {WEEKDAY_NAMES[there.weekday]} there now.</span> : <span className="field-hint">Type a region or city, for example Asia/Kolkata.</span>}
     >
       {({ id, describedBy, invalid }) => (
         <>

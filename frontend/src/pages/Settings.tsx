@@ -52,7 +52,7 @@ export default function Settings() {
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>What is true for the whole company. Every change is written to the audit log.</p>
+          <p>Company-wide settings. Every change is logged.</p>
         </div>
       </div>
 
@@ -65,7 +65,7 @@ export default function Settings() {
             <h2 className="card-title" id="settings-company">
               Company
             </h2>
-            <p className="card-sub">The name people see, and the calendar the company works to.</p>
+            <p className="card-sub">Name, time zone, week and leave year.</p>
           </div>
         </div>
 
@@ -89,7 +89,7 @@ export default function Settings() {
             )}
           </FormField>
 
-          <FormField label="Leave year starts in" required error={errors.leaveYearStartMonth} hint={<span className="field-hint">Leave allowances will run from the first day of this month.</span>}>
+          <FormField label="Leave year starts in" required error={errors.leaveYearStartMonth} hint={<span className="field-hint">Leave allowances start on the 1st of this month.</span>}>
             {({ id, describedBy, invalid }) => (
               <select id={id} className="select" value={form.leaveYearStartMonth} onChange={(e) => setForm({ ...form, leaveYearStartMonth: Number(e.target.value) })} aria-describedby={describedBy} aria-invalid={invalid}>
                 {MONTH_NAMES.map((name, index) => (
@@ -102,7 +102,7 @@ export default function Settings() {
           </FormField>
 
           <p className="note full">
-            The time zone is the default for new work schedules. Each schedule can have its own, for people who work in another country, and a schedule that already exists keeps the zone it was made with.
+            The default for new work schedules. Existing schedules keep their own.
           </p>
 
           {failure && (

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Mail } from 'lucide-react';
+import { Inbox, Mail, ScrollText, ShieldCheck } from 'lucide-react';
 import type { MetaPayload } from '@delta-hrms/shared';
 import { Brand, PasswordInput, ThemeToggle } from '../components/controls';
 import { useAuth } from '../context/AuthContext';
@@ -21,7 +21,7 @@ export default function Login() {
     api
       .get<MetaPayload>('/meta', { quiet: true })
       .then((payload) => alive && setMeta(payload))
-      .catch(() => alive && setError('The server cannot be reached right now. Check your connection and reload this page.'));
+      .catch(() => alive && setError('The server cannot be reached. Check your connection and reload.'));
     return () => {
       alive = false;
     };
@@ -43,8 +43,36 @@ export default function Login() {
   };
 
   return (
-    <div className="auth">
+    <div className="auth split">
       <ThemeToggle className="icon-btn auth-theme" />
+      {/* Beside the form on a wide screen: what this is, in three things that are true of it. Not shown on a narrow one. */}
+      <aside className="auth-aside" aria-label="About Any Items HRMS">
+        <Brand reversed />
+        <div>
+          <p className="auth-aside-title">Attendance, leave and people, in one calm place.</p>
+          <ul className="auth-points">
+            <li>
+              <ShieldCheck size={20} aria-hidden="true" />
+              <span>
+                <b>Time you can rely on.</b> Every check-in is stamped by the server’s clock, never the device’s.
+              </span>
+            </li>
+            <li>
+              <Inbox size={20} aria-hidden="true" />
+              <span>
+                <b>Requests that reach the right person.</b> Leave and corrections go to whoever decides them.
+              </span>
+            </li>
+            <li>
+              <ScrollText size={20} aria-hidden="true" />
+              <span>
+                <b>A record of every change.</b> What HR does is kept in a log that cannot be edited.
+              </span>
+            </li>
+          </ul>
+        </div>
+        <p className="auth-aside-foot">Your work email and your HRMS password are all you need.</p>
+      </aside>
       <main className="auth-card reveal">
         <Brand />
         <h1>Sign in</h1>

@@ -1,17 +1,34 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Search, UsersRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, CalendarOff, ChevronLeft, ChevronRight, CircleCheck, CircleSlash, CircleX, Clock, Contrast, Hourglass, LogIn, Search, Timer, TreePalm, TriangleAlert, UsersRound, type LucideIcon } from 'lucide-react';
 import { addDays, dayInWords, isLocalDate, OVERVIEW_FILTERS, OVERVIEW_INFO, type OverviewFilter, type OverviewPayload } from '@delta-hrms/shared';
 import { HolidayBadge } from '../components/attendance';
 import { DayCells, DepartmentSelect, ManagerSelect, PersonCell, useReportPeople } from '../components/reports';
 import { LoadError, SkeletonLines } from '../components/states';
-import { Empty, Pager } from '../components/ui';
+import { Empty, Pager, tone } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { shortDay } from '../lib/format';
 import { queryOf, useLoad } from '../lib/useLoad';
 
 /** The numbers shown large, always. The rest are shown when they are not zero. */
 const MAIN: readonly OverviewFilter[] = ['all', 'checked_in', 'working', 'absent', 'late', 'leave'];
+
+/** An icon and a colour for each number. The label is what names it; these help the eye find it again. */
+const TILE_LOOK: Record<OverviewFilter, { icon: LucideIcon; color: string }> = {
+  all: { icon: UsersRound, color: 'var(--accent-text)' },
+  checked_in: { icon: LogIn, color: 'var(--blue)' },
+  late: { icon: Clock, color: 'var(--amber)' },
+  working: { icon: Timer, color: 'var(--green)' },
+  present: { icon: CircleCheck, color: 'var(--green)' },
+  half_day: { icon: Contrast, color: 'var(--orange)' },
+  absent: { icon: CircleX, color: 'var(--red)' },
+  unresolved: { icon: TriangleAlert, color: 'var(--amber)' },
+  leave: { icon: TreePalm, color: 'var(--violet)' },
+  day_off: { icon: CalendarOff, color: 'var(--text-2)' },
+  not_due: { icon: Hourglass, color: 'var(--text-2)' },
+  upcoming: { icon: CalendarDays, color: 'var(--text-2)' },
+  not_counted: { icon: CircleSlash, color: 'var(--text-2)' },
+};
 const MORE: readonly OverviewFilter[] = ['present', 'half_day', 'unresolved', 'not_due', 'day_off', 'upcoming', 'not_counted'];
 const isFilter = (value: string | null): value is OverviewFilter => OVERVIEW_FILTERS.includes(value as OverviewFilter);
 
@@ -78,8 +95,8 @@ export default function Overview() {
         <div>
           <h1>{team ? 'Team overview' : 'Overview'}</h1>
           <p>
-            {data ? `${dayInWords(data.date)} ${data.date.slice(0, 4)}${live ? ' · today, as it reads now' : data.date > data.today ? ' · still to come' : ' · as it reads now'}` : 'One day, for everyone you may see.'}
-            {team ? ' · the people who report to you' : ''}
+            {data ? `${dayInWords(data.date)} ${data.date.slice(0, 4)}${live ? ' · today' : data.date > data.today ? ' · upcoming' : ''}` : 'One day at a glance.'}
+            {team ? ' · your team' : ''}
           </p>
         </div>
       </div>
@@ -112,12 +129,18 @@ export default function Overview() {
       ) : (
         <>
           <div className="overview-tiles" role="group" aria-label="Show the people behind a number">
-            {[...MAIN, ...MORE].filter(shown).map((filter) => (
-              <button key={filter} type="button" className="tile-btn" data-main={MAIN.includes(filter) || undefined} aria-pressed={data.filter === filter} title={OVERVIEW_INFO[filter].hint} onClick={() => set({ filter: filter === 'all' ? '' : filter })}>
-                <b>{data.counts[filter]}</b>
-                <span>{OVERVIEW_INFO[filter].label}</span>
-              </button>
-            ))}
+            {[...MAIN, ...MORE].filter(shown).map((filter) => {
+              const { icon: Icon, color } = TILE_LOOK[filter];
+              return (
+                <button key={filter} type="button" className="tile-btn" style={tone(color)} data-main={MAIN.includes(filter) || undefined} aria-pressed={data.filter === filter} title={OVERVIEW_INFO[filter].hint} onClick={() => set({ filter: filter === 'all' ? '' : filter })}>
+                  <i className="tile-btn-icon" aria-hidden="true">
+                    <Icon size={18} />
+                  </i>
+                  <b>{data.counts[filter]}</b>
+                  <span>{OVERVIEW_INFO[filter].label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid">
@@ -127,9 +150,9 @@ export default function Overview() {
                   <h2 className="card-title" id="overview-list">
                     {OVERVIEW_INFO[data.filter].label}
                   </h2>
-                  <p className="card-sub">
-                    {OVERVIEW_INFO[data.filter].hint} {data.people.total} {data.people.total === 1 ? 'person' : 'people'}
-                    {asked.search ? ' match' : ''}.
+                  <p className="card-sub" title={OVERVIEW_INFO[data.filter].hint}>
+                    {data.people.total} {data.people.total === 1 ? 'person' : 'people'}
+                    {asked.search ? ' match' : ''}
                   </p>
                 </div>
                 <span className="input-icon">
@@ -178,7 +201,7 @@ export default function Overview() {
                     <h2 className="card-title" id="overview-waiting">
                       Waiting for your decision
                     </h2>
-                    <p className="card-sub">Requests only you, or someone like you, can decide</p>
+                    <p className="card-sub">Requests for you to decide</p>
                   </div>
                   <Link className="link" to="/approvals">
                     Approvals <ArrowRight size={15} />
@@ -203,11 +226,11 @@ export default function Overview() {
                   <h2 className="card-title" id="overview-holidays">
                     Upcoming holidays
                   </h2>
-                  <p className="card-sub">On the calendars of the people in view, from this day on</p>
+                  <p className="card-sub">For the people in view</p>
                 </div>
               </div>
               {data.holidays.length === 0 ? (
-                <p className="muted">None of these people has a holiday coming up on their calendar.</p>
+                <p className="muted">No upcoming holidays.</p>
               ) : (
                 <ul className="upcoming">
                   {data.holidays.map((holiday) => (

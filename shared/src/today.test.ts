@@ -8,7 +8,7 @@ import { addDays, zonedToInstant, type LocalDate } from './dates';
 import { exampleA, exampleC } from './exampleRules';
 import type { EmploymentPeriod } from './org';
 import type { ScheduleRules } from './schedules';
-import { checkOutInWords, composeToday, describeToday, flagWords, liveDay, liveWords, type DayExtras, type DayRecord } from './today';
+import { checkOutInWords, checkOutLockInWords, composeToday, describeToday, flagWords, liveDay, liveWords, punchTimesInWords, type DayExtras, type DayRecord } from './today';
 
 const ZONE = 'Asia/Kolkata';
 const A = exampleA(ZONE);
@@ -392,5 +392,92 @@ describe('a day’s flags in words', () => {
   it('says a late entry was excused, once', () => {
     const excused = { ...record(A, MON, '09:40', '18:40'), lateExcused: true };
     expect(flagWords(todayAt(MON, '19:00', { nearby: [excused] }).day)).toEqual([{ flag: 'late_excused', text: 'Late by 40 min, excused', tone: 'neutral' }]);
+  });
+});
+
+describe('check-out before half a day is worked (D97)', () => {
+  const lockAt = (time: string, setup: Setup, date: LocalDate = MON) => {
+    const today = todayAt(date, time, setup);
+    const live = liveDay(today, at(date, time))!;
+    return { needs: live.checkOutNeeds, outOfReach: live.checkOutOutOfReach, words: checkOutLockInWords(today, live) };
+  };
+
+  it('holds a working day until half of it is worked, to the minute', () => {
+    const open = record(A, MON, '09:00');
+    // Half a day on these rules is 4 h of work.
+    expect(lockAt('09:00', { open })).toEqual({ needs: 240, outOfReach: false, words: 'Check-out opens once half a day is worked (4 h): 4 h to go.' });
+    expect(lockAt('12:59', { open })).toEqual({ needs: 1, outOfReach: false, words: 'Check-out opens once half a day is worked (4 h): 1 min to go.' });
+    expect(lockAt('13:00', { open })).toEqual({ needs: null, outOfReach: false, words: null });
+    expect(lockAt('18:00', { open })).toEqual({ needs: null, outOfReach: false, words: null });
+  });
+
+  it('is the same line as “would count as absent”: one opens exactly where the other ends', () => {
+    const open = record(A, MON, '09:00');
+    for (const time of ['09:01', '11:30', '12:59', '13:00', '13:01', '17:30']) {
+      const today = todayAt(MON, time, { open });
+      const live = liveDay(today, at(MON, time))!;
+      expect(live.checkOutNeeds !== null, time).toBe(live.wouldCountAs === 'absent');
+    }
+  });
+
+  it('counts work, not the time spent on a recorded break', () => {
+    // In at 10:00, an hour of break from 11:00: at 14:00 three hours are worked, and an hour is still needed.
+    const open = record(C, MON, '10:00', null, [['11:00', '12:00']]);
+    expect(lockAt('14:00', { rules: C, open })).toMatchObject({ needs: 60, words: 'Check-out opens once half a day is worked (4 h): 1 h to go.' });
+    expect(lockAt('15:00', { rules: C, open }).needs).toBeNull();
+    // While a break is running nothing is being worked, so nothing comes off what is needed.
+    const onBreak = record(C, MON, '10:00', null, [['11:00', null]]);
+    expect([lockAt('11:30', { rules: C, open: onBreak }).needs, lockAt('12:30', { rules: C, open: onBreak }).needs]).toEqual([180, 180]);
+  });
+
+  it('does not hold a day whose length decides nothing: a day off, a day of approved leave', () => {
+    expect(lockAt('10:05', { open: record(A, SUN, '10:00') }, SUN)).toEqual({ needs: null, outOfReach: false, words: null });
+    expect(lockAt('10:05', { open: record(A, MON, '10:00'), extras: { [MON]: { leave: FULL } } })).toEqual({ needs: null, outOfReach: false, words: null });
+  });
+
+  it('with half-day leave, holds until the half that is not leave is worked', () => {
+    const setup: Setup = { open: record(A, MON, '13:30'), extras: { [MON]: { leave: FIRST_HALF } } };
+    expect(lockAt('16:00', setup)).toMatchObject({ needs: 90, words: 'Check-out opens once the half of the day that is not leave is worked (4 h): 1 h 30 min to go.' });
+    expect(lockAt('17:30', setup).words).toBeNull();
+  });
+
+  it('says so when the day will close before half of it can be worked', () => {
+    // Flexible hours end at midnight. In at 21:30, four hours of work cannot be reached by then.
+    const late = lockAt('22:00', { rules: C, open: record(C, MON, '21:30') });
+    expect(late).toEqual({
+      needs: 210,
+      outOfReach: true,
+      words: 'Check-out opens once half a day is worked (4 h): 3 h 30 min to go. This day closes at 00:00, before that can be reached, so the check-out will need a correction.',
+    });
+    // In at 19:00 it can still be reached, an hour before midnight.
+    expect(lockAt('22:00', { rules: C, open: record(C, MON, '19:00') })).toMatchObject({ needs: 60, outOfReach: false });
+  });
+
+  it('says nothing once the day can no longer be closed at all', () => {
+    const stale = todayAt(MON, '09:30', { open: record(A, MON, '09:00') });
+    const live = liveDay(stale, at(TUE, '03:00'))!;
+    expect(live.ended).toBe(true);
+    expect(checkOutLockInWords(stale, live)).toBeNull();
+  });
+});
+
+describe('the sentence that only repeats the punches', () => {
+  it('is the first line of a day that is open or checked out today, and is one of its lines', () => {
+    const working = todayAt(MON, '10:00', { open: record(A, MON, '08:55') });
+    expect(punchTimesInWords(working)).toBe('Checked in at 08:55.');
+    expect(describeToday(working).lines).toContain(punchTimesInWords(working));
+    const done = todayAt(MON, '18:30', { nearby: [record(A, MON, '08:55', '18:05')] });
+    expect(punchTimesInWords(done)).toBe('08:55 to 18:05, 8 h 10 min worked after 1 h of break.');
+    expect(describeToday(done).lines).toContain(punchTimesInWords(done));
+  });
+
+  it('is nothing when no sentence does only that', () => {
+    // Nothing punched.
+    expect(punchTimesInWords(todayAt(MON, '10:00'))).toBeNull();
+    expect(punchTimesInWords(todayAt(MON, '10:00', { rules: null }))).toBeNull();
+    // Open since an earlier date: its line names the day and says what to do, so it stays.
+    expect(punchTimesInWords(todayAt(TUE, '00:30', { open: record(A, MON, '17:30') }))).toBeNull();
+    // A check-in with no check-out, past closing: that line says more than the time.
+    expect(punchTimesInWords(todayAt(TUE, '10:00', { nearby: [record(A, MON, '09:00')] }))).toBeNull();
   });
 });

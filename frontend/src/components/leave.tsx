@@ -7,6 +7,7 @@ import {
   LEAVE_PART_LABEL,
   LEAVE_PARTS,
   LEAVE_TONE_COLOR,
+  monthlyInWords,
   REASON_MAX,
   REQUEST_STATUS,
   type LeaveAdjustmentInput,
@@ -24,7 +25,7 @@ import {
   type RequestStatus,
 } from '@delta-hrms/shared';
 import { api, formFailure, messageOf } from '../lib/api';
-import { dayCount, shortDate, shortDay } from '../lib/format';
+import { dayCount, dayDate, shortDate, shortDay } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 import { useToast } from '../context/ToastContext';
 import { FormField } from './FormField';
@@ -61,6 +62,7 @@ export function LeaveStatusBadge({ status }: { status: LeaveRequest['status'] })
 /** A policy's rules for one kind of leave, in short phrases. Only the rules that restrict something are said. */
 export function rulesInWords(entry: PolicyEntry): string[] {
   const words: string[] = [];
+  if (entry.accrual === 'monthly' && entry.annualDays > 0) words.push(`${monthlyInWords(entry.annualDays)} added on the 1st of each month`);
   if (entry.maxConsecutiveDays !== null) words.push(`up to ${daysInWords(entry.maxConsecutiveDays)} in a row`);
   if (entry.minNoticeDays > 0) words.push(`asked for ${entry.minNoticeDays} ${entry.minNoticeDays === 1 ? 'day' : 'days'} ahead`);
   else if (entry.backdateDays > 0) words.push(`may start up to ${entry.backdateDays} ${entry.backdateDays === 1 ? 'day' : 'days'} back`);
@@ -108,7 +110,7 @@ export function BalanceCards({ rows }: { rows: LeaveBalanceRow[] }) {
               </span>
             )}
             <span className="balance-made">{made.join(' · ')}</span>
-            {entry === null ? <span className="balance-rule">{type.archived ? 'No longer offered.' : 'Not in the leave policy now: no more can be asked for.'}</span> : rulesInWords(entry).length > 0 && <span className="balance-rule">{rulesInWords(entry).join(' · ')}</span>}
+            {entry === null ? <span className="balance-rule">{type.archived ? 'No longer offered.' : 'No longer in the policy.'}</span> : rulesInWords(entry).length > 0 && <span className="balance-rule">{rulesInWords(entry).join(' · ')}</span>}
           </li>
         );
       })}
@@ -137,7 +139,8 @@ export function EntriesTable({ entries, timeZone }: { entries: LeaveBalancesPayl
         <tbody>
           {entries.map((entry, index) => (
             <tr key={index}>
-              <td className="nowrap">{shortDate(entry.at, timeZone)}</td>
+              {/* A month's day of an allowance given month by month is dated the 1st of its month, whenever it was written down. */}
+              <td className="nowrap">{entry.period ? dayDate(`${entry.period}-01`) : shortDate(entry.at, timeZone)}</td>
               <td>{ENTRY_KIND_LABEL[entry.kind]}</td>
               <td>{entry.typeName}</td>
               <td className="cell-end num">
@@ -253,7 +256,7 @@ export function RequestLeaveDialog({ account, onClose, onSent }: { account: Leav
       }
     >
       {choices.length === 0 ? (
-        <p className="muted">Your leave policy has no kind of leave you can ask for. Ask HR.</p>
+        <p className="muted">No kind of leave is open to you. Ask HR.</p>
       ) : (
         <div className="form-grid">
           <FormField label="Kind of leave" required full error={shown.leaveTypeId} hint={chosen?.entry && rulesInWords(chosen.entry).length > 0 ? <span className="field-hint">{chosen.type.name}: {rulesInWords(chosen.entry).join(', ')}.</span> : undefined}>
@@ -315,7 +318,7 @@ export function RequestLeaveDialog({ account, onClose, onSent }: { account: Leav
                         <span>{chosen?.type.paid ? 'This kind of leave may go below zero.' : 'Unpaid leave needs no balance.'}</span>
                       ) : (
                         <span>
-                          Available now: {dayCount(preview.balance.available)}. After this request: <b>{dayCount(preview.balance.after)}</b>.
+                          Available: {dayCount(preview.balance.available)}. After this: <b>{dayCount(preview.balance.after)}</b>.
                         </span>
                       ))}
                   </>
@@ -384,8 +387,8 @@ export function CancelLeaveDialog({ row, own, onClose, onDone }: { row: LeaveRow
         {own
           ? row.status === 'approved'
             ? `Your approved leave (${what}) is cancelled, and its ${daysInWords(row.days)} ${row.days === 1 ? 'goes' : 'go'} back to your balance.`
-            : `Your request (${what}) is taken back and nobody decides it. You can ask again afterwards.`
-          : `${row.employeeName}’s approved leave (${what}) is cancelled, and its ${daysInWords(row.days)} ${row.days === 1 ? 'goes' : 'go'} back to their balance. Their days then read as they would without it.`}
+            : `Your request (${what}) is withdrawn. You can ask again.`
+          : `${row.employeeName}’s approved leave (${what}) is cancelled, and its ${daysInWords(row.days)} ${row.days === 1 ? 'goes' : 'go'} back to their balance.`}
       </p>
       {withReason && (
         <div style={{ marginTop: 14 }}>
@@ -525,10 +528,10 @@ export function AdjustDialog({ account, onClose, onDone }: { account: LeaveBalan
       }
     >
       <p className="muted" style={{ marginBottom: 14 }}>
-        For leave year {account.yearLabel}. An adjustment is added to the account with your name and reason; nothing that is already there is changed.
+        For leave year {account.yearLabel}. Recorded with your name and reason.
       </p>
       <div className="form-grid">
-        <FormField label="Kind of leave" required full error={errors.leaveTypeId} hint={row ? <span className="field-hint">{dayCount(row.balance.available)} available now{row.balance.held > 0 ? `, ${dayCount(row.balance.held)} more held by requests still waiting` : ''}.</span> : undefined}>
+        <FormField label="Kind of leave" required full error={errors.leaveTypeId} hint={row ? <span className="field-hint">{dayCount(row.balance.available)} available now{row.balance.held > 0 ? `, ${dayCount(row.balance.held)} held by pending requests` : ''}.</span> : undefined}>
           {({ id, describedBy, invalid }) => (
             <select id={id} className="select" value={leaveTypeId} onChange={(e) => setLeaveTypeId(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid}>
               {rows.map(({ type }) => (

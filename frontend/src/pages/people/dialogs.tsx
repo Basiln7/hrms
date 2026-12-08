@@ -4,7 +4,6 @@ import { localDateOf, openPeriod, type DepartmentRow, type Employee, type LocalD
 import { FormField } from '../../components/FormField';
 import { LoadError, SkeletonLines } from '../../components/states';
 import { Modal } from '../../components/ui';
-import { useMe } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api, fieldsOf, messageOf } from '../../lib/api';
 import { serverNow } from '../../lib/serverClock';
@@ -53,8 +52,8 @@ export function StatusDialog({ employee, today, onClose, onDone }: { employee: E
     >
       <p className="muted" style={{ marginBottom: 14 }}>
         {leaving
-          ? 'They are signed out at once and can no longer sign in. Their records are kept. Attendance stops counting after their last working day.'
-          : 'They can sign in again. The time they were away is not counted: no absences are recorded for it.'}
+          ? 'They are signed out and can no longer sign in. Their records are kept.'
+          : 'They can sign in again. The time away is not counted.'}
       </p>
       <FormField label={leaving ? 'Last working day' : 'Back from'} required error={error} hint={<span className="field-hint">{leaving ? (open && open.from > today ? 'They have not started yet, so nothing will be counted.' : 'Today at the latest.') : 'Today at the earliest.'}</span>}>
         {({ id, describedBy, invalid }) => (
@@ -99,7 +98,7 @@ export function ResetPasswordDialog({ employee, onClose, onReset }: { employee: 
         </>
       }
     >
-      <p className="muted">Their current password stops working and they are signed out everywhere. You get a new temporary password to pass on, and they choose their own when they next sign in.</p>
+      <p className="muted">Their password stops working and they are signed out everywhere. You get a temporary password to pass on.</p>
       {error && (
         <div className="form-error" role="alert" style={{ marginTop: 14 }}>
           {error}
@@ -111,7 +110,6 @@ export function ResetPasswordDialog({ employee, onClose, onReset }: { employee: 
 
 /** The company's departments: add, rename, and delete the ones nobody is in. */
 export function DepartmentsDialog({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
-  const { company } = useMe();
   const toast = useToast();
   const { data, error, loading, reload } = useLoad<DepartmentRow[]>('/departments');
   const [name, setName] = useState('');
@@ -167,7 +165,7 @@ export function DepartmentsDialog({ onClose, onChanged }: { onClose: () => void;
       }
     >
       <p className="muted" style={{ marginBottom: 14 }}>
-        The departments of {company.name || 'the company'}. A department can be deleted once nobody is in it.
+        A department can be deleted once nobody is in it.
       </p>
       {error ? (
         <LoadError message={error} onRetry={reload} />

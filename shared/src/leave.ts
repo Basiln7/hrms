@@ -71,11 +71,24 @@ export function validateLeaveType(input: LeaveTypeInput): Record<string, string>
 
 // ── Policies ────────────────────────────────────────────────────────────────
 
+/**
+ * How a kind of leave's days are given: all of them on the first day of the leave year, or
+ * month by month, a twelfth on the 1st of each month. Given month by month, a day not taken
+ * stays in the balance for the months after; at the year's end, the carry-forward decides
+ * how much goes on into the next year.
+ */
+export const LEAVE_ACCRUALS = ['yearly', 'monthly'] as const;
+export type LeaveAccrual = (typeof LEAVE_ACCRUALS)[number];
+
+export const LEAVE_ACCRUAL_LABEL: Record<LeaveAccrual, string> = { yearly: 'All at the start of the leave year', monthly: 'Month by month, on the 1st' };
+
 /** A policy's rules for one kind of leave. Every number is HR's to set; none is fixed in the code. */
 export interface PolicyEntry {
   leaveTypeId: string;
   /** Days granted for a whole leave year. */
   annualDays: number;
+  /** All at the start of the leave year, or a twelfth on the 1st of each month. */
+  accrual: LeaveAccrual;
   /** Someone who joins part of the way through a leave year gets the share of the months that are left. */
   prorateFirstYear: boolean;
   /** How many unused days go over into the next leave year at most. 0: none do. */
@@ -115,7 +128,7 @@ export const POLICY_NAME_MAX = 60;
 export const LEAVE_DAYS_MAX = 366;
 
 /** The entry a new policy starts with for a kind of leave: nothing granted, nothing limited. */
-export const startingEntry = (leaveTypeId: string): PolicyEntry => ({ leaveTypeId, annualDays: 0, prorateFirstYear: true, carryForwardMax: 0, eligibleAfterDays: 0, maxConsecutiveDays: null, minNoticeDays: 0, backdateDays: 0, allowNegative: false });
+export const startingEntry = (leaveTypeId: string): PolicyEntry => ({ leaveTypeId, annualDays: 0, accrual: 'yearly', prorateFirstYear: true, carryForwardMax: 0, eligibleAfterDays: 0, maxConsecutiveDays: null, minNoticeDays: 0, backdateDays: 0, allowNegative: false });
 
 const isHalfStep = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max && Number.isInteger(value * 2);
 const isWhole = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
@@ -140,6 +153,7 @@ export function validateLeavePolicy(input: LeavePolicyInput, types: readonly Pic
     else if (seen.has(entry.leaveTypeId)) errors[at('leaveTypeId')] = 'A kind of leave is in a policy once.';
     seen.add(entry.leaveTypeId);
     if (!isHalfStep(entry.annualDays, 0, LEAVE_DAYS_MAX)) errors[at('annualDays')] = `Give days from 0 to ${LEAVE_DAYS_MAX}, in whole or half days.`;
+    if (!LEAVE_ACCRUALS.includes(entry.accrual)) errors[at('accrual')] = 'Choose how the days are given: all at the start of the year, or month by month.';
     if (!isHalfStep(entry.carryForwardMax, 0, LEAVE_DAYS_MAX)) errors[at('carryForwardMax')] = `Give days from 0 to ${LEAVE_DAYS_MAX}, in whole or half days. 0 carries nothing forward.`;
     if (!isWhole(entry.eligibleAfterDays, 0, 3650)) errors[at('eligibleAfterDays')] = 'Give a whole number of days from 0 to 3650.';
     if (entry.maxConsecutiveDays !== null && !isHalfStep(entry.maxConsecutiveDays, 0.5, LEAVE_DAYS_MAX)) errors[at('maxConsecutiveDays')] = 'Give at least half a day, or leave it empty for no limit.';
@@ -188,6 +202,8 @@ export interface AccountEntry {
   kind: AccountEntryKind;
   leaveTypeId: string;
   days: number;
+  /** For a month's share of an allowance given month by month: the month it is for, "2026-12". */
+  period?: string;
   /** Why: for an adjustment, HR's reason. */
   note: string;
   /** Who made it. Null for what the system grants by itself. */
@@ -262,6 +278,35 @@ export function balanceOf(account: AccountFacts, leaveTypeId: string): TypeBalan
 export const floorToHalf = (days: number): number => Math.floor(days * 2 + 1e-9) / 2;
 
 /**
+ * What one month of a leave year gives of an allowance given month by month (the 1st to the
+ * 12th month of the year). Each month gives what the year has earned by its end less what the
+ * months before gave, in half days: 12 a year is 1 each month, 15 a year is 1, 1.5, 1, 1.5…,
+ * and the twelve always add up to the year's days exactly.
+ */
+export function monthlyShare(annualDays: number, month: number): number {
+  return floorToHalf((annualDays * month) / 12) - floorToHalf((annualDays * (month - 1)) / 12);
+}
+
+/** What a month gives, in words: "1 day", "half a day", "1 to 1.5 days" where the months differ. */
+export function monthlyInWords(annualDays: number): string {
+  const shares = Array.from({ length: 12 }, (_, i) => monthlyShare(annualDays, i + 1));
+  const low = Math.min(...shares);
+  const high = Math.max(...shares);
+  return low === high ? daysInWords(low) : `${low} to ${daysInWords(high)}`;
+}
+
+/** The twelve months of a leave year, in order: each one's name in an account ("2026-12"), its first day and its name in words. */
+export function leaveMonths(year: number, startMonth: number): { period: string; from: LocalDate; label: string }[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const index = startMonth - 1 + i;
+    const y = year + Math.floor(index / 12);
+    const m = (index % 12) + 1;
+    const period = `${String(y).padStart(4, '0')}-${pad(m)}`;
+    return { period, from: `${period}-01`, label: `${MONTH_NAMES[m - 1]} ${y}` };
+  });
+}
+
+/**
  * The allowance for a leave year. Someone who was there on its first day, or whose joining
  * date is not known, gets all of it. Someone who joins during it gets, where the policy says
  * so, the share of the months left, the month of joining counted whole. Someone who joins
@@ -303,6 +348,11 @@ export interface DueInput {
  * - the year's allowance, for each kind of leave in the person's policy that has not had one
  *   yet. It is made once: a policy edited later changes what is granted from then on, never a
  *   grant already made;
+ * - for a kind given month by month (plan.md D102), each month's share once that month has
+ *   begun, from the month they joined. A kind given in full this year already stays so until
+ *   the next leave year; a kind switched to "all at the start" gets the rest of its year at
+ *   once. A year that is over still gets the months it had not yet been given, so that what is
+ *   carried forward from it is right;
  * - what is carried forward from last year, once, and only when the year has begun. Before
  *   that, days still to be carried could be spent in the old year as well.
  *
@@ -317,12 +367,31 @@ export function dueEntries(account: AccountFacts, o: DueInput): { entries: Accou
   const system = { by: null, byName: 'Automatic', at: o.at };
   const policyEntries = (o.policy?.entries ?? []).filter((e) => live.has(e.leaveTypeId));
 
-  for (const entry of o.closed ? [] : policyEntries) {
-    if (account.entries.some((e) => e.kind === 'grant' && e.leaveTypeId === entry.leaveTypeId)) continue;
-    const days = grantDays(entry, o.serviceStart, range);
+  for (const entry of policyEntries) {
+    const grants = account.entries.filter((e) => e.kind === 'grant' && e.leaveTypeId === entry.leaveTypeId);
+    const givenInFull = grants.some((e) => !e.period);
+
+    if (entry.accrual === 'monthly') {
+      // Given in full this year already; or a year that is over, which this kind was not being given in.
+      if (givenInFull || (o.closed && grants.length === 0)) continue;
+      const joined = o.serviceStart?.slice(0, 7) ?? null;
+      for (const [index, month] of leaveMonths(o.year, o.startMonth).entries()) {
+        if (month.from > o.today) break;
+        if ((joined && joined > month.period) || grants.some((e) => e.period === month.period)) continue;
+        const days = monthlyShare(entry.annualDays, index + 1);
+        if (days > 0) entries.push({ kind: 'grant', leaveTypeId: entry.leaveTypeId, days, period: month.period, note: `Allowance for ${month.label}`, ...system });
+      }
+      continue;
+    }
+
+    if (o.closed || givenInFull) continue;
+    // Given month by month until now: the rest of the year comes at once.
+    const given = grants.reduce((total, e) => total + e.days, 0);
+    const days = floorToHalf(grantDays(entry, o.serviceStart, range) - given);
     if (days <= 0) continue;
-    const prorated = days < entry.annualDays;
-    entries.push({ kind: 'grant', leaveTypeId: entry.leaveTypeId, days, note: `Allowance for ${label}${prorated && o.serviceStart ? `, pro-rated from ${shortDay(o.serviceStart)}` : ''}`, ...system });
+    const prorated = days + given < entry.annualDays;
+    const why = given > 0 ? ', the rest of the year' : prorated && o.serviceStart ? `, pro-rated from ${shortDay(o.serviceStart)}` : '';
+    entries.push({ kind: 'grant', leaveTypeId: entry.leaveTypeId, days, note: `Allowance for ${label}${why}`, ...system });
   }
 
   const begun = o.today >= range.from;
@@ -592,7 +661,8 @@ export function checkLeaveRequest(input: LeaveRequestInput, c: LeaveCheckContext
   }
 
   if (Object.keys(errors).length === 0 && !unlimited && booked.available < count.days) {
-    errors.leaveTypeId = `This needs ${daysInWords(count.days)} of ${name} and you have ${daysInWords(Math.max(0, booked.available))} available${booked.held > 0 ? ` (${daysInWords(booked.held)} held by requests still waiting)` : ''}.`;
+    const monthly = entry.accrual === 'monthly' ? ` ${name} is given month by month: ${monthlyInWords(entry.annualDays)} more on the 1st of each month.` : '';
+    errors.leaveTypeId = `This needs ${daysInWords(count.days)} of ${name} and you have ${daysInWords(Math.max(0, booked.available))} available${booked.held > 0 ? ` (${daysInWords(booked.held)} held by requests still waiting)` : ''}.${monthly}`;
   }
   return result;
 }

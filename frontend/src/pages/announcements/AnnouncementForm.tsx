@@ -81,12 +81,12 @@ export function AnnouncementForm({ announcement, timeZone, onClose, onSaved }: {
         </>
       }
     >
-      {announcement && <p className="note" style={{ marginBottom: 14 }}>Changing the title or the text shows it as new again to everyone it is for. Changing anything else does not.</p>}
+      {announcement && <p className="note" style={{ marginBottom: 14 }}>Editing the title or text marks it as new again.</p>}
       <div className="form-grid">
         <FormField label="Title" required full error={errors.title}>
           {({ id, describedBy, invalid }) => <input id={id} className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={ANNOUNCEMENT_TITLE_MAX} aria-describedby={describedBy} aria-invalid={invalid} />}
         </FormField>
-        <FormField label="What it says" required full error={errors.body} hint={<span className="field-hint">Plain text. Line breaks are kept; nothing else is turned into formatting or links.</span>}>
+        <FormField label="What it says" required full error={errors.body} hint={<span className="field-hint">Plain text. Line breaks are kept.</span>}>
           {({ id, describedBy, invalid }) => <textarea id={id} className="textarea" rows={7} value={body} onChange={(e) => setBody(e.target.value)} maxLength={ANNOUNCEMENT_BODY_MAX} aria-describedby={describedBy} aria-invalid={invalid} />}
         </FormField>
 
@@ -136,7 +136,7 @@ export function AnnouncementForm({ announcement, timeZone, onClose, onSaved }: {
           )}
         </FormField>
 
-        <FormField label="Who it is for" required full error={errors.audience} hint={<span className="field-hint">Decided by each person’s department and role as they are when they look, not as they were when this was posted.</span>}>
+        <FormField label="Who it is for" required full error={errors.audience} hint={<span className="field-hint">Based on each person’s current department and role.</span>}>
           {({ id, describedBy, invalid }) => (
             <>
               <select id={id} className="select" value={kind} onChange={(e) => setKind(e.target.value as AudienceKind)} aria-describedby={describedBy} aria-invalid={invalid}>

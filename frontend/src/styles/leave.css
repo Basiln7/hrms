@@ -339,10 +339,20 @@
   margin-top: 8px;
 }
 
+/* How the days are given sits beside the days a year, with room to say what it means. */
+.policy-accrual {
+  grid-column: span 2;
+  min-width: 0;
+}
+
 .policy-checks {
   display: grid;
   gap: 8px;
   margin-top: 12px;
+}
+
+.policy-checks:empty {
+  display: none;
 }
 
 @media (max-width: 640px) {
@@ -360,6 +370,9 @@
 @media (max-width: 420px) {
   .policy-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .policy-accrual {
+    grid-column: auto;
   }
 }
 

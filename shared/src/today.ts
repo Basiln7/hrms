@@ -98,6 +98,15 @@ export interface LiveDay {
   onBreakMinutes: number | null;
   /** What the day would count as if it were checked out now. Null when its length decides nothing: a day off, a day of leave. */
   wouldCountAs: 'present' | 'half_day' | 'absent' | null;
+  /**
+   * Minutes of work still missing before the day can be checked out, or null when it can be
+   * (plan.md, D97). A working day cannot be closed while that would make it count as absent:
+   * check-out opens once half of it is worked. A day off or a day of leave, whose length
+   * decides nothing, can be closed at any time.
+   */
+  checkOutNeeds: number | null;
+  /** That work cannot be done before the day stops being closable: the check-out will need a correction. */
+  checkOutOutOfReach: boolean;
 }
 
 /**
@@ -121,6 +130,7 @@ export function liveDay(today: TodayPayload, now: Instant): LiveDay | null {
     const units = workUnits(hours, here.worked, day.flags.includes('half_day_leave') ? 0.5 : 1);
     wouldCountAs = units >= 1 ? 'present' : units > 0 ? 'half_day' : 'absent';
   }
+  const checkOutNeeds = wouldCountAs === 'absent' && hours ? Math.max(1, Math.ceil(hours.halfDayMinutes - here.worked)) : null;
   return {
     grossMinutes: here.gross,
     breakMinutes: here.break,
@@ -130,6 +140,8 @@ export function liveDay(today: TodayPayload, now: Instant): LiveDay | null {
     ended: at >= limit,
     onBreakMinutes: day.onBreakSince ? Math.max(0, minutesBetween(day.onBreakSince, at)) : null,
     wouldCountAs,
+    checkOutNeeds,
+    checkOutOutOfReach: checkOutNeeds !== null && at + checkOutNeeds * MINUTE > limit,
   };
 }
 
@@ -175,6 +187,20 @@ export function liveWords(today: TodayPayload, live: LiveDay): LiveWords {
   };
 }
 
+/**
+ * Why an open day cannot be checked out yet, in a sentence, or null when it can be (plan.md,
+ * D97). The home page shows it under a locked button, and the server answers a check-out
+ * that comes too early with it: both read it from the same count, so they cannot disagree.
+ */
+export function checkOutLockInWords(today: TodayPayload, live: LiveDay): string | null {
+  if (live.checkOutNeeds === null || live.ended) return null;
+  const { day, hours, dayRules } = today;
+  const what = day.flags.includes('half_day_leave') ? 'the half of the day that is not leave is worked' : 'half a day is worked';
+  const opens = `Check-out opens once ${what}${hours ? ` (${formatMinutes(hours.halfDayMinutes)})` : ''}: ${formatMinutes(live.checkOutNeeds)} to go.`;
+  if (!live.checkOutOutOfReach || !day.closableUntil) return opens;
+  return `${opens} This day closes at ${localParts(day.closableUntil, dayRules?.timeZone ?? today.timeZone).time}, before that can be reached, so the check-out will need a correction.`;
+}
+
 /** The states the home page tells apart (plan.md, 6.5). */
 export type TodayState = 'no_schedule' | 'not_counted' | 'day_off' | 'on_leave' | 'not_due' | 'not_in' | 'working' | 'on_break' | 'checked_out' | 'missing_check_out';
 
@@ -187,6 +213,29 @@ export interface TodayWords {
   /** A sentence or two that say the rest. */
   lines: string[];
   tone: Tone;
+}
+
+/** "Checked in at 08:55." */
+const checkedInWords = (today: TodayPayload) => `Checked in at ${localParts(today.day.checkInAt!, today.dayRules?.timeZone ?? today.timeZone).time}.`;
+
+/** "08:55 to 18:05, 8 h 10 min worked after 1 h of break.", with the day named first when it is not today. */
+function checkedOutWords(today: TodayPayload): string {
+  const { day } = today;
+  const time = (moment: string) => localParts(moment, today.dayRules?.timeZone ?? today.timeZone).time;
+  return `${day.date !== today.today ? `${dayInWords(day.date)}: ` : ''}${time(day.checkInAt!)} to ${time(day.checkOutAt!)}, ${formatMinutes(day.workedMinutes)} worked${day.breakMinutes > 0 ? ` after ${formatMinutes(day.breakMinutes)} of break` : ''}.`;
+}
+
+/**
+ * The one sentence of `describeToday` that only repeats the times punched and the time worked
+ * ("Checked in at 08:55.", "08:55 to 18:05, 8 h 10 min worked."), or null when no sentence
+ * does. A place that shows those figures itself leaves this sentence out and keeps the others.
+ * A day that is not today keeps its sentence: it is the one that names the day.
+ */
+export function punchTimesInWords(today: TodayPayload): string | null {
+  const { day, can } = today;
+  if (day.kind === null || !day.checkInAt || day.date !== today.today) return null;
+  if (can.checkOut) return today.openFromEarlier ? null : checkedInWords(today);
+  return day.checkOutAt ? checkedOutWords(today) : null;
 }
 
 /** Today's state in words, as it was at the moment the server answered. */
@@ -211,7 +260,7 @@ export function describeToday(today: TodayPayload): TodayWords {
     if (today.openFromEarlier) {
       lines.push(`Still checked in since ${dayInWords(day.date)}, ${time(day.checkInAt)}.`);
       lines.push(`Checking out records the time as it is now${day.closableUntil ? `, and is possible until ${time(day.closableUntil)}` : ''}. If you left earlier and forgot to check out, do not check out now: let the day close by itself and ask for a correction of the check-out.`);
-    } else lines.push(`Checked in at ${time(day.checkInAt)}.`);
+    } else lines.push(checkedInWords(today));
     if (day.onBreakSince) lines.push(`On a break since ${time(day.onBreakSince)}.`);
     if (offDay) lines.push(`${theDay} is ${offDayIs}: the hours are recorded as work on a day off.`);
     if (day.status === 'leave') lines.push('You have approved leave for this day. The hours are recorded, and the day still counts as leave.');
@@ -219,7 +268,7 @@ export function describeToday(today: TodayPayload): TodayWords {
   }
 
   if (day.checkInAt && day.checkOutAt) {
-    const span = `${otherDay ? `${theDay}: ` : ''}${time(day.checkInAt)} to ${time(day.checkOutAt)}, ${formatMinutes(day.workedMinutes)} worked${day.breakMinutes > 0 ? ` after ${formatMinutes(day.breakMinutes)} of break` : ''}.`;
+    const span = checkedOutWords(today);
     const subject = otherDay ? 'The day' : 'Today';
     const halfLeave = day.flags.includes('half_day_leave');
     let verdict: string;

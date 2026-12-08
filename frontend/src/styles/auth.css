@@ -7,8 +7,8 @@
   place-items: center;
   padding: 32px 20px;
   background:
-    radial-gradient(60vw 50vh at 12% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(50vw 45vh at 100% 108%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(60vw 50vh at 12% -8%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(50vw 45vh at 100% 108%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
     var(--bg);
 }
 
@@ -125,5 +125,136 @@
 @keyframes fill-in {
   to {
     opacity: 1;
+  }
+}
+
+/* ---------- Sign in, on a wide screen: what this is on the left, the form on the right ---------- */
+
+.auth-aside {
+  display: none;
+}
+
+@media (min-width: 981px) {
+  .auth.split {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    place-items: stretch;
+    padding: 16px;
+    background: var(--side);
+  }
+
+  .auth-aside {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 44px 48px;
+    border-radius: 28px;
+    color: #ffffff;
+    background: linear-gradient(150deg, var(--hero-from), var(--hero-to));
+  }
+
+  /* The same fine grid and soft light as the dashboard's banner. */
+  .auth-aside::before,
+  .auth-aside::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+  }
+
+  .auth-aside::before {
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 34px 34px;
+    mask-image: radial-gradient(120% 90% at 100% 0%, #000 0%, transparent 62%);
+  }
+
+  .auth-aside::after {
+    width: 620px;
+    height: 620px;
+    left: -220px;
+    bottom: -380px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 36%, transparent), transparent 66%);
+  }
+
+  .auth-aside .brand {
+    padding: 0;
+  }
+
+  .auth-aside .brand-product {
+    color: rgba(255, 255, 255, 0.8);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  .auth-aside-title {
+    max-width: 18ch;
+    text-wrap: balance;
+    font-family: var(--font-display);
+    font-variation-settings: 'opsz' 96;
+    font-size: clamp(34px, 3.4vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.06;
+  }
+
+  .auth-points {
+    display: grid;
+    gap: 18px;
+    max-width: 46ch;
+    margin: 34px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .auth-points li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .auth-points svg {
+    flex: none;
+    box-sizing: content-box;
+    padding: 9px;
+    border-radius: 12px;
+    color: var(--on-hero-accent);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .auth-points b {
+    display: block;
+    font-weight: 700;
+  }
+
+  .auth-aside-foot {
+    font-size: 13.5px;
+    font-weight: 550;
+  }
+
+  /* Beside the panel the form needs no card around it, and no second brand. */
+  .auth.split > .auth-card {
+    align-self: center;
+    justify-self: center;
+    max-width: 404px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .auth.split > .auth-card .brand {
+    display: none;
+  }
+
+  .auth.split > .auth-card h1 {
+    font-size: 32px;
   }
 }

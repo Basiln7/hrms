@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Building2 } from 'lucide-react';
-import { formatMinutes, localParts, ROLE_INFO, WEEKDAY_NAMES, type MyDashboardPayload, type TodayPayload } from '@delta-hrms/shared';
+import { formatMinutes, ROLE_INFO, WEEKDAY_NAMES, type MyDashboardPayload, type TodayPayload } from '@delta-hrms/shared';
 import { LoadError, SkeletonLines } from '../components/states';
 import { Avatar, Badge, tone } from '../components/ui';
 import { useAuth, useMe } from '../context/AuthContext';
-import { firstName, greeting, longDate, monthName } from '../lib/format';
+import { firstName, monthName, weekdayDate } from '../lib/format';
 import { syncServerClock, useServerNow } from '../lib/serverClock';
 import { useLoad } from '../lib/useLoad';
 import { AnnouncementsCard } from './home/AnnouncementsCard';
@@ -75,19 +75,16 @@ export default function Home() {
   // Today is the server's today, in the zone of the person's own schedule. The device's clock plays no part.
   const now = useServerNow();
   const timeZone = today?.timeZone ?? company.timeZone;
-  const here = localParts(now, timeZone);
   const counted = data !== null && (today?.rules != null || data.recent.length > 0 || data.month.summary.workingDays > 0);
 
   return (
     <div className="home">
       <header className="hero">
-        <p className="hero-date">
-          {longDate(now, timeZone)} · {timeZone}
-        </p>
+        <p className="hero-date">{weekdayDate(now, timeZone)}</p>
         <h1>
-          {greeting(here.hour)}, {firstName(employee.name)}
+          Hi, {firstName(employee.name)}
         </h1>
-        <p className="hero-sub">Check in for the day, and keep track of your attendance and leave.</p>
+        <p className="hero-sub">Start your day with a tap, and keep your attendance &amp; leave on track.</p>
       </header>
 
       <div className="home-side">

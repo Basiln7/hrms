@@ -72,7 +72,7 @@ export function ChangePolicyDialog({ employee, currentId, onClose, onDone }: { e
         <SkeletonLines lines={3} />
       ) : (
         <>
-          <FormField label="Leave policy" required error={error} hint={<span className="field-hint">What they were already granted stays. Kinds of leave they had no allowance for yet are granted now, under the new policy.</span>}>
+          <FormField label="Leave policy" required error={error} hint={<span className="field-hint">Existing balances stay. New kinds of leave are granted now.</span>}>
             {({ id, describedBy, invalid }) => (
               <select id={id} className="select" value={policyId} onChange={(e) => setPolicyId(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid}>
                 <option value="">Choose…</option>
@@ -86,7 +86,7 @@ export function ChangePolicyDialog({ employee, currentId, onClose, onDone }: { e
               </select>
             )}
           </FormField>
-          {options.length === 0 && <p className="note" style={{ marginTop: 14 }}>There is no other policy yet. Add one under Leave setup.</p>}
+          {options.length === 0 && <p className="note" style={{ marginTop: 14 }}>No other policy yet. Add one under Leave setup.</p>}
         </>
       )}
       {failure && (
@@ -128,7 +128,7 @@ export function PersonLeave({ employeeId, mine }: { employeeId: string; mine: bo
       <div className="planned" style={{ marginTop: 0, marginBottom: 16 }}>
         <div>
           <b>{a.policy ? a.policy.name : 'No leave policy'}</b>
-          <span>{a.policy ? `Requests are approved by ${approverInWords(a.policy.approver, 'their')}.` : 'Without a policy no leave is granted and none can be asked for.'}</span>
+          <span>{a.policy ? `Approved by ${approverInWords(a.policy.approver, 'their')}.` : 'Without a policy, no leave is granted.'}</span>
         </div>
         <div className="actions">
           {a.years.length > 1 && (
@@ -155,7 +155,7 @@ export function PersonLeave({ employeeId, mine }: { employeeId: string; mine: bo
       </div>
 
       {a.rows.length === 0 ? (
-        <Empty icon={<TreePalm size={28} />} title={`No leave in ${a.yearLabel}`} body={a.policy ? 'Nothing has been granted for this leave year.' : 'They are on no leave policy, so nothing is granted.'} />
+        <Empty icon={<TreePalm size={28} />} title={`No leave in ${a.yearLabel}`} body={a.policy ? 'Nothing has been granted for this leave year.' : 'No leave policy, so nothing is granted.'} />
       ) : (
         <>
           <p className="card-sub" style={{ marginBottom: 10 }}>
@@ -166,7 +166,7 @@ export function PersonLeave({ employeeId, mine }: { employeeId: string; mine: bo
       )}
 
       <h3 className="subhead">Requests</h3>
-      <LeaveRequestList key={listVersion} query={`?view=person&employeeId=${employeeId}`} own={mine} timeZone={company.timeZone} onChanged={account.reload} empty={{ title: 'No leave asked for', body: 'Their requests appear here, whatever became of them.' }} />
+      <LeaveRequestList key={listVersion} query={`?view=person&employeeId=${employeeId}`} own={mine} timeZone={company.timeZone} onChanged={account.reload} empty={{ title: 'No leave asked for', body: 'Their requests appear here.' }} />
 
       {a.entries.length > 0 && (
         <>

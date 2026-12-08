@@ -48,7 +48,7 @@ export default function AnnouncementsManage() {
       <div className="page-head">
         <div>
           <h1>Manage announcements</h1>
-          <p>Everything that has been posted, newest first, with who it is for and how many of them have read it.</p>
+          <p>Every post, newest first, with its audience and reads.</p>
         </div>
         <div className="head-actions">
           <button type="button" className="btn" disabled={!data} onClick={() => setForm({})}>
@@ -66,7 +66,7 @@ export default function AnnouncementsManage() {
           <Empty
             icon={<Megaphone size={30} />}
             title="Nothing has been posted yet"
-            body="An announcement can be for everyone, for chosen departments or for chosen roles, from now or from a time you set."
+            body="Post to everyone, or to chosen departments or roles."
             action={
               <button type="button" className="btn" onClick={() => setForm({})}>
                 <Plus size={17} aria-hidden="true" /> New announcement
@@ -154,7 +154,7 @@ export default function AnnouncementsManage() {
       {deleting && (
         <Confirm
           title="Delete this announcement?"
-          body={`“${deleting.title}” is taken down for everyone, for good. To stop showing it and keep it here, set a time for it to end instead.`}
+          body={`“${deleting.title}” is removed for everyone, for good. To keep it, set an end time instead.`}
           onConfirm={() => void act(() => api.delete(`/announcements/${deleting.id}`), 'The announcement is deleted.')}
           onClose={() => setDeleting(null)}
         />

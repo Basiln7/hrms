@@ -28,7 +28,7 @@ export function PasswordForm({ currentLabel, submitLabel, className = 'form-grid
     const problems: Record<string, string> = {};
     if (!current) problems.current = 'Enter the password you signed in with.';
     if (next.length < PASSWORD_MIN) problems.next = `Use at least ${PASSWORD_MIN} characters.`;
-    else if (next === current) problems.next = 'Choose a password different from the current one.';
+    else if (next === current) problems.next = 'Choose a different password.';
     if (again !== next) problems.again = 'The two new passwords are not the same.';
     setErrors(problems);
     setFailure(null);

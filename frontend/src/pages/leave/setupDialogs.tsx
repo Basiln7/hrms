@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
+  daysInWords,
+  LEAVE_ACCRUAL_LABEL,
+  LEAVE_ACCRUALS,
   LEAVE_APPROVER_LABEL,
+  monthlyInWords,
   LEAVE_NAME_MAX,
   LEAVE_TONE_COLOR,
   LEAVE_TONES,
@@ -9,6 +13,7 @@ import {
   validateLeavePolicy,
   validateLeaveType,
   type AssignmentResult,
+  type LeaveAccrual,
   type LeaveApprover,
   type LeavePolicy,
   type LeavePolicyInput,
@@ -73,7 +78,7 @@ export function TypeDialog({ type, onClose, onSaved }: { type?: LeaveType; onClo
         <FormField label="Code" required error={errors.code} hint={<span className="field-hint">Short, for tables and exports: CL, SL.</span>}>
           {({ id, describedBy, invalid }) => <input id={id} className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} maxLength={6} placeholder="CL" aria-describedby={describedBy} aria-invalid={invalid} />}
         </FormField>
-        <FormField label="Paid or unpaid" required full error={errors.paid} hint={<span className="field-hint">Unpaid leave needs no balance, and is counted apart in the month’s summary. It cannot be changed once this kind has been asked for.</span>}>
+        <FormField label="Paid or unpaid" required full error={errors.paid} hint={<span className="field-hint">Unpaid leave needs no balance. This cannot be changed once it has been requested.</span>}>
           {({ id, describedBy, invalid }) => (
             <select id={id} className="select" value={form.paid ? 'paid' : 'unpaid'} onChange={(e) => setForm({ ...form, paid: e.target.value === 'paid' })} aria-describedby={describedBy} aria-invalid={invalid}>
               <option value="paid">Paid</option>
@@ -84,7 +89,7 @@ export function TypeDialog({ type, onClose, onSaved }: { type?: LeaveType; onClo
         <div className="field full">
           <label className="check">
             <input type="checkbox" checked={form.allowHalfDay} onChange={(e) => setForm({ ...form, allowHalfDay: e.target.checked })} />
-            A half-day can be taken (first half or second half of one date)
+            Half-days can be taken
           </label>
         </div>
         <div className="field full">
@@ -116,6 +121,7 @@ export function TypeDialog({ type, onClose, onSaved }: { type?: LeaveType; onClo
 interface EntryForm {
   on: boolean;
   annualDays: string;
+  accrual: LeaveAccrual;
   carryForwardMax: string;
   eligibleAfterDays: string;
   maxConsecutiveDays: string;
@@ -128,6 +134,7 @@ interface EntryForm {
 const toForm = (entry: PolicyEntry, on: boolean): EntryForm => ({
   on,
   annualDays: String(entry.annualDays),
+  accrual: entry.accrual,
   carryForwardMax: String(entry.carryForwardMax),
   eligibleAfterDays: String(entry.eligibleAfterDays),
   maxConsecutiveDays: entry.maxConsecutiveDays === null ? '' : String(entry.maxConsecutiveDays),
@@ -143,6 +150,7 @@ const number = (text: string) => (text.trim() === '' ? Number.NaN : Number(text)
 const fromForm = (leaveTypeId: string, form: EntryForm): PolicyEntry => ({
   leaveTypeId,
   annualDays: number(form.annualDays),
+  accrual: form.accrual,
   carryForwardMax: number(form.carryForwardMax),
   eligibleAfterDays: number(form.eligibleAfterDays),
   maxConsecutiveDays: form.maxConsecutiveDays.trim() === '' ? null : Number(form.maxConsecutiveDays),
@@ -154,12 +162,24 @@ const fromForm = (leaveTypeId: string, form: EntryForm): PolicyEntry => ({
 
 const NUMBER_FIELDS: { field: keyof EntryForm & keyof PolicyEntry; label: string; hint: string; step: number }[] = [
   { field: 'annualDays', label: 'Days a year', hint: 'The allowance for a whole leave year.', step: 0.5 },
-  { field: 'carryForwardMax', label: 'Carry forward, up to', hint: 'Unused days taken into the next year. 0: none.', step: 0.5 },
+  { field: 'carryForwardMax', label: 'Carry forward, up to', hint: 'Unused days taken into the next leave year. 0: none.', step: 0.5 },
   { field: 'maxConsecutiveDays', label: 'Longest run', hint: 'Working days in a row. Empty: no limit.', step: 0.5 },
   { field: 'minNoticeDays', label: 'Notice', hint: 'Days ahead it must be asked for.', step: 1 },
   { field: 'backdateDays', label: 'May start, days back', hint: 'For leave asked for afterwards. 0: not at all.', step: 1 },
-  { field: 'eligibleAfterDays', label: 'After days of service', hint: 'Before that it cannot be taken. 0: from day one.', step: 1 },
+  { field: 'eligibleAfterDays', label: 'After days of service', hint: '0: from day one.', step: 1 },
 ];
+
+/**
+ * What the choice of how the days are given means, under it: "12 days a year: 1 day on the
+ * 1st of each month…". `wasYearly`: this policy gives the kind in full now, so the people on
+ * it were given this year's days already.
+ */
+function accrualHint(form: EntryForm, wasYearly: boolean): string {
+  if (form.accrual === 'yearly') return 'All of the year’s days on the first day of the leave year.';
+  const annual = Number(form.annualDays);
+  const each = Number.isFinite(annual) && annual > 0 && Number.isInteger(annual * 2) ? `${daysInWords(annual)} a year: ${monthlyInWords(annual)} on the 1st of each month.` : 'A twelfth of the year’s days on the 1st of each month.';
+  return `${each} A day not taken stays for the months after. Someone who joins mid-year starts from the month they join.${wasYearly ? ' Anyone given this year’s days in full already goes month by month from the next leave year.' : ''}`;
+}
 
 /** Adds a leave policy, or changes one: who approves, and the rules for each kind of leave in it. */
 export function PolicyDialog({ policy, types, onClose, onSaved }: { policy?: LeavePolicy; types: LeaveType[]; onClose: () => void; onSaved: (saved: LeavePolicy) => void }) {
@@ -218,7 +238,7 @@ export function PolicyDialog({ policy, types, onClose, onSaved }: { policy?: Lea
         </>
       }
     >
-      {policy && <p className="note" style={{ marginBottom: 14 }}>A change applies to what is granted and asked for from now on. Allowances already granted this leave year stay as they are: correct a balance with an adjustment.</p>}
+      {policy && <p className="note" style={{ marginBottom: 14 }}>Changes apply from now on. Balances already granted stay: correct one with an adjustment.</p>}
       <div className="form-grid">
         <FormField label="Name" required error={errors.name}>
           {({ id, describedBy, invalid }) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={POLICY_NAME_MAX} placeholder="Standard leave" aria-describedby={describedBy} aria-invalid={invalid} />}
@@ -265,20 +285,39 @@ export function PolicyDialog({ policy, types, onClose, onSaved }: { policy?: Lea
                 <>
                   <div className="policy-fields">
                     {NUMBER_FIELDS.map(({ field, label, hint, step }) => (
-                      <FormField key={field} label={label} error={errorOf(field)} hint={<span className="field-hint">{hint}</span>}>
-                        {({ id, describedBy, invalid }) => <input id={id} className="input" type="number" min={0} step={step} inputMode="decimal" value={form[field] as string} onChange={(e) => patch(type.id, { [field]: e.target.value })} aria-describedby={describedBy} aria-invalid={invalid} />}
-                      </FormField>
+                      <Fragment key={field}>
+                        <FormField label={label} error={errorOf(field)} hint={<span className="field-hint">{hint}</span>}>
+                          {({ id, describedBy, invalid }) => <input id={id} className="input" type="number" min={0} step={step} inputMode="decimal" value={form[field] as string} onChange={(e) => patch(type.id, { [field]: e.target.value })} aria-describedby={describedBy} aria-invalid={invalid} />}
+                        </FormField>
+                        {field === 'annualDays' && (
+                          <div className="policy-accrual">
+                            <FormField label="How the days are given" error={errorOf('accrual')} hint={<span className="field-hint">{accrualHint(form, policy?.entries.find((e) => e.leaveTypeId === type.id)?.accrual === 'yearly')}</span>}>
+                              {({ id, describedBy, invalid }) => (
+                                <select id={id} className="select" value={form.accrual} onChange={(e) => patch(type.id, { accrual: e.target.value as LeaveAccrual })} aria-describedby={describedBy} aria-invalid={invalid}>
+                                  {LEAVE_ACCRUALS.map((accrual) => (
+                                    <option key={accrual} value={accrual}>
+                                      {LEAVE_ACCRUAL_LABEL[accrual]}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                            </FormField>
+                          </div>
+                        )}
+                      </Fragment>
                     ))}
                   </div>
                   <div className="policy-checks">
-                    <label className="check">
-                      <input type="checkbox" checked={form.prorateFirstYear} onChange={(e) => patch(type.id, { prorateFirstYear: e.target.checked })} />
-                      Someone who joins during a leave year gets the share of the months left
-                    </label>
+                    {form.accrual === 'yearly' && (
+                      <label className="check">
+                        <input type="checkbox" checked={form.prorateFirstYear} onChange={(e) => patch(type.id, { prorateFirstYear: e.target.checked })} />
+                        Pro-rate for people who join mid-year
+                      </label>
+                    )}
                     {type.paid && (
                       <label className="check">
                         <input type="checkbox" checked={form.allowNegative} onChange={(e) => patch(type.id, { allowNegative: e.target.checked })} />
-                        More may be taken than is left (the balance may go below zero)
+                        Allow a negative balance
                       </label>
                     )}
                   </div>
@@ -342,7 +381,7 @@ export function AssignPolicyDialog({ policy, onClose, onDone }: { policy: LeaveP
       }
     >
       <p className="muted" style={{ marginBottom: 14 }}>
-        Their account for this leave year is opened with the policy’s allowance. Someone moved from another policy keeps what they were already granted.
+        They get this policy’s allowance. Existing balances stay.
       </p>
       <PeoplePicker selected={selected} onChange={setSelected} error={error} detail={(person) => person.scheduleName ?? 'No schedule yet'} />
       {failure && (

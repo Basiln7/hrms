@@ -70,7 +70,7 @@ export function ChangeCalendarDialog({ employee, today, currentId, onClose, onDo
         <SkeletonLines lines={3} />
       ) : (
         <div style={{ display: 'grid', gap: 14 }}>
-          <FormField label="Calendar" required error={errors.calendarId} hint={options.length === 0 ? <span className="field-hint">There is no other calendar yet. Make one under Holiday calendars.</span> : undefined}>
+          <FormField label="Calendar" required error={errors.calendarId} hint={options.length === 0 ? <span className="field-hint">No other calendar yet. Add one under Holiday calendars.</span> : undefined}>
             {({ id, describedBy, invalid }) => (
               <select id={id} className="select" value={calendarId} onChange={(e) => setCalendarId(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid}>
                 <option value="">Choose a calendar…</option>
@@ -84,7 +84,7 @@ export function ChangeCalendarDialog({ employee, today, currentId, onClose, onDo
               </select>
             )}
           </FormField>
-          <FormField label="Starts on" required error={errors.effectiveFrom} hint={<span className="field-hint">Tomorrow at the earliest. Every day before it keeps the calendar they were on then.</span>}>
+          <FormField label="Starts on" required error={errors.effectiveFrom} hint={<span className="field-hint">Tomorrow at the earliest.</span>}>
             {({ id, describedBy, invalid }) => <input id={id} className="input" type="date" min={tomorrow} value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} required />}
           </FormField>
         </div>

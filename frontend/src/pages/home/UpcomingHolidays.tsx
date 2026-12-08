@@ -26,7 +26,7 @@ export function UpcomingHolidays({ holidays, today }: { holidays: MyDashboardPay
         </Link>
       </div>
       {holidays.upcoming.length === 0 ? (
-        <p className="muted">No holidays are on your calendar for the coming year yet.</p>
+        <p className="muted">No upcoming holidays.</p>
       ) : (
         <ul className="upcoming">
           {holidays.upcoming.map((h) => (

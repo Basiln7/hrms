@@ -56,7 +56,7 @@ function HoursFields({ kind, hours, onChange, errors, at }: { kind: ScheduleKind
           <FormField label="Starts at" required error={errors[`${at}.start`]}>
             {({ id, describedBy, invalid }) => <input id={id} className="input" type="time" value={hours.start ?? ''} onChange={(e) => set('start', e.target.value || null)} aria-describedby={describedBy} aria-invalid={invalid} />}
           </FormField>
-          <FormField label="Ends at" required error={errors[`${at}.end`]} hint={<span className="field-hint">An end before the start means the shift runs past midnight.</span>}>
+          <FormField label="Ends at" required error={errors[`${at}.end`]} hint={<span className="field-hint">An end before the start runs past midnight.</span>}>
             {({ id, describedBy, invalid }) => <input id={id} className="input" type="time" value={hours.end ?? ''} onChange={(e) => set('end', e.target.value || null)} aria-describedby={describedBy} aria-invalid={invalid} />}
           </FormField>
         </>
@@ -112,7 +112,7 @@ export function RulesEditor({ rules, onChange, errors, nameLabel = 'Schedule nam
     <div>
       <section className="rules-section">
         <h3>The schedule</h3>
-        <p>Fixed hours have a start and an end. Flexible hours only say how long a day is.</p>
+        <p>Fixed: a start and an end. Flexible: only a length.</p>
         <div className="form-grid">
           <FormField label={nameLabel} required full error={errors.name}>
             {({ id, describedBy, invalid }) => <input id={id} className="input" value={rules.name} onChange={(e) => set('name', e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} maxLength={80} placeholder="General 9 to 6" />}
@@ -136,13 +136,13 @@ export function RulesEditor({ rules, onChange, errors, nameLabel = 'Schedule nam
 
       <section className="rules-section">
         <h3>A normal working day</h3>
-        <p>The hours most working days have. A day can be given hours of its own below.</p>
+        <p>The hours of a normal working day.</p>
         <HoursFields kind={rules.kind} hours={rules.standard} onChange={(hours) => set('standard', hours)} errors={errors} at="standard" />
       </section>
 
       <section className="rules-section">
         <h3>The week</h3>
-        <p>Which days are worked, which are the weekly off, and any day that differs.</p>
+        <p>Working days, weekly offs, and days with their own hours.</p>
         {errors.days && (
           <div className="form-error" role="alert" style={{ marginBottom: 12 }}>
             {errors.days}
@@ -187,7 +187,7 @@ export function RulesEditor({ rules, onChange, errors, nameLabel = 'Schedule nam
           </FormField>
           {rules.break.mode !== 'none' && (
             <>
-              <FormField label={rules.break.mode === 'fixed' ? 'Break length' : 'Take off at least'} required error={errors['break.minutes']} hint={rules.break.mode === 'tracked' ? <span className="field-hint">So never pressing Break gains nothing. 0 for exactly what was recorded.</span> : undefined}>
+              <FormField label={rules.break.mode === 'fixed' ? 'Break length' : 'Take off at least'} required error={errors['break.minutes']} hint={rules.break.mode === 'tracked' ? <span className="field-hint">The least taken off, even when less is recorded. 0: as recorded.</span> : undefined}>
                 {({ id, describedBy, invalid }) => <Minutes id={id} value={rules.break.minutes} onChange={(v) => set('break', { ...rules.break, minutes: v })} describedBy={describedBy} invalid={invalid} max={480} />}
               </FormField>
               <FormField label="Only on days longer than" required error={errors['break.appliesAfter']} hint={<span className="field-hint">The break comes off the time beyond this.</span>}>
@@ -201,9 +201,9 @@ export function RulesEditor({ rules, onChange, errors, nameLabel = 'Schedule nam
       {fixed && (
         <section className="rules-section">
           <h3>Arriving and leaving</h3>
-          <p>What counts as late, how early the day opens, and whether leaving early is marked.</p>
+          <p>Late entry, early check-in and early leaving.</p>
           <div className="form-grid three">
-            <FormField label="Late grace" required error={errors.lateGraceMinutes} hint={<span className="field-hint">Arriving this long after the start is still on time.</span>}>
+            <FormField label="Late grace" required error={errors.lateGraceMinutes} hint={<span className="field-hint">Still on time within this.</span>}>
               {({ id, describedBy, invalid }) => <Minutes id={id} value={rules.lateGraceMinutes} onChange={(v) => set('lateGraceMinutes', v)} describedBy={describedBy} invalid={invalid} />}
             </FormField>
             <FormField label="Check-in opens" required error={errors.earlyCheckInMinutes} hint={<span className="field-hint">Before the start time.</span>}>
@@ -228,7 +228,7 @@ export function RulesEditor({ rules, onChange, errors, nameLabel = 'Schedule nam
 
       <section className="rules-section">
         <h3>When something is missing or unusual</h3>
-        <p>A day left without a check-out, work on a day off, and asking for corrections.</p>
+        <p>Missing check-outs, work on days off, and corrections.</p>
         <div className="form-grid three">
           <FormField label="A day can be closed for" required error={errors['missingCheckOut.closeAfterMinutes']} hint={<span className="field-hint">After check-in. Past this the check-out is missing.</span>}>
             {({ id, describedBy, invalid }) => <Duration id={id} value={rules.missingCheckOut.closeAfterMinutes} onChange={(v) => set('missingCheckOut', { ...rules.missingCheckOut, closeAfterMinutes: v })} describedBy={describedBy} invalid={invalid} />}

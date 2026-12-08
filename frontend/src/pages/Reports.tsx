@@ -52,15 +52,15 @@ function Monthly({ set, params }: { set: (name: string, value: string) => void; 
         ) : !data ? (
           <SkeletonLines lines={8} />
         ) : data.rows.length === 0 ? (
-          <Empty icon={<FileSpreadsheet size={30} />} title={`Nothing is counted in ${monthInWords(data.month)}`} body="Attendance counts from a person’s first day on a work schedule, and only while they are employed. Nobody in view has such a day in this month." />
+          <Empty icon={<FileSpreadsheet size={30} />} title={`Nothing is counted in ${monthInWords(data.month)}`} body="Nobody in view has a counted day in this month." />
         ) : (
           <>
             <div className="card-head">
               <div>
                 <h2 className="card-title">{monthInWords(data.month)}</h2>
                 <p className="card-sub">
-                  {data.rows.length} {data.rows.length === 1 ? 'person' : 'people'}, each as their calendar adds the month up now
-                  {data.month >= data.today.slice(0, 7) ? '. The month is not over: days still to come are not counted yet' : ''}.
+                  {data.rows.length} {data.rows.length === 1 ? 'person' : 'people'}
+                  {data.month >= data.today.slice(0, 7) ? ' · month in progress' : ''}.
                 </p>
               </div>
             </div>
@@ -109,7 +109,7 @@ function Monthly({ set, params }: { set: (name: string, value: string) => void; 
             </div>
             {data.notCounted > 0 && (
               <p className="tiles-foot">
-                {data.notCounted} {data.notCounted === 1 ? 'person in view is' : 'people in view are'} not listed: no day of this month counts for them (no work schedule then, or not employed then).
+                {data.notCounted} {data.notCounted === 1 ? 'person in view is' : 'people in view are'} not listed: no counted day this month.
               </p>
             )}
           </>
@@ -150,7 +150,7 @@ function OnePerson({ set, params }: { set: (name: string, value: string) => void
 
       <section className="card" aria-label="One person’s days">
         {!asked.employeeId ? (
-          <Empty icon={<UserRound size={30} />} title="Choose a person" body="Their days between two dates, each as it reads now, and the stretch added up. With no dates it is this month so far." />
+          <Empty icon={<UserRound size={30} />} title="Choose a person" body="Their days between two dates, with totals. Default: this month." />
         ) : error && !data ? (
           <LoadError message={error} onRetry={reload} />
         ) : !data ? (
@@ -168,7 +168,7 @@ function OnePerson({ set, params }: { set: (name: string, value: string) => void
             </div>
             <SummaryTiles summary={data.summary} />
             <h3 className="subhead">Day by day</h3>
-            {listed.length === 0 ? <p className="muted">No day in this stretch counts for them.</p> : <DayRows days={listed} timeZone={data.timeZone} />}
+            {listed.length === 0 ? <p className="muted">No counted days in this range.</p> : <DayRows days={listed} timeZone={data.timeZone} />}
           </>
         )}
       </section>
@@ -198,7 +198,7 @@ export default function Reports() {
       <div className="page-head">
         <div>
           <h1>Reports</h1>
-          <p>{kind === 'monthly' ? 'A month, one row per person: the same numbers as each person’s calendar.' : 'One person’s days between two dates, and the stretch added up.'}</p>
+          <p>{kind === 'monthly' ? 'A month, one row per person.' : 'One person’s days, with totals.'}</p>
         </div>
       </div>
       <Tabs

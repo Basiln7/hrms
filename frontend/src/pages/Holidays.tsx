@@ -26,7 +26,7 @@ export default function Holidays() {
         <div>
           <h1>Holidays</h1>
           <p>
-            {data ? (data.calendarName ? `Your holiday calendar: ${data.calendarName}. HR keeps it.` : 'You are not on a holiday calendar.') : 'Your holidays for the year.'}
+            {data ? (data.calendarName ? `${data.calendarName}.` : 'You are not on a holiday calendar.') : 'Your holidays for the year.'}
             {data && next ? ` Next: ${next.name}, ${shortDay(next.date)}, ${away(daysBetween(data.today, next.date))}.` : ''}
           </p>
         </div>
@@ -54,8 +54,8 @@ export default function Holidays() {
             title={data.calendarName ? `No holidays in ${data.year}` : 'No holiday calendar'}
             body={
               data.calendarName
-                ? `Your calendar has nothing for ${data.year} yet. HR adds each year's holidays.`
-                : 'Holidays come with your work schedule. Until HR puts you on a holiday calendar, no day is a holiday for you: ask them if that is wrong.'
+                ? `HR has not added holidays for ${data.year} yet.`
+                : 'Ask HR to put you on a holiday calendar.'
             }
           />
         ) : (

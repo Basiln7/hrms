@@ -19,7 +19,7 @@ export default function ChangePassword() {
         <Brand />
         <h1>Choose your own password</h1>
         <p>
-          Welcome, {employee.name}. You signed in with a temporary password. Choose one only you know to go on.
+          Welcome, {employee.name}. Choose your own password to continue.
         </p>
         <PasswordForm
           className="auth-form"

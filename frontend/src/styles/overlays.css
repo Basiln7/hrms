@@ -8,7 +8,7 @@
   place-items: center;
   padding: 20px;
   background: var(--scrim);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px) saturate(0.9);
   animation: fade 0.18s ease;
   overflow-y: auto;
 }
@@ -27,24 +27,30 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px 4px;
+  gap: 12px;
+  padding: 16px 16px 16px 24px;
+  border-bottom: 1px solid var(--line);
 }
 
 .modal-head h2 {
-  font-size: 20px;
-  font-weight: 640;
+  font-size: 19px;
+  font-weight: 750;
 }
 
 .modal-body {
-  padding: 14px 20px 6px;
+  padding: 20px 24px 22px;
 }
 
+/* The foot is a band of its own: what the dialog does is said there, apart from what it asks. */
 .modal-foot {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 20px 20px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 20px 20px;
+  background: var(--inset);
 }
 
 .toasts {
@@ -64,7 +70,7 @@
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow);
+  box-shadow: var(--lift-shadow);
   font-weight: 550;
   animation: pop 0.25s var(--ease);
 }

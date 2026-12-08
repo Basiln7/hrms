@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { config } from './config';
 import { connect, db, disconnect } from './db';
+import { productionWarnings } from './production';
 import { rebuildAdmins } from './services/admins';
 import { settleUnfinished } from './services/corrections';
 import { settleLeaveUnfinished } from './services/leave';
@@ -26,11 +27,15 @@ if (settled > 0) console.log(`[api] Finished ${settled} approved ${settled === 1
 const leaveSettled = await settleLeaveUnfinished();
 if (leaveSettled > 0) console.log(`[api] Finished ${leaveSettled} leave ${leaveSettled === 1 ? 'request' : 'requests'} that had been left half way.`);
 
-if ((await db().employees.estimatedDocumentCount()) === 0) {
+const people = await db().employees.estimatedDocumentCount();
+if (people === 0) {
   const gate = setupGate(config);
   if (gate === 'disabled') console.log('[api] Nobody exists yet, and first-run setup is switched off: set SETUP_CODE (see backend/.env.example) and restart.');
   else console.log(`[api] Nobody exists yet. Open the web app to set up the company and its first Admin${gate === 'code' ? ' (it will ask for SETUP_CODE)' : ''}.`);
 }
+
+// What should be put right before real records go in. Said once, at the start, where whoever runs the server reads.
+if (config.isProduction) for (const warning of productionWarnings(config, { hasPeople: people > 0 })) console.warn(`[api] Before going live: ${warning}`);
 
 const server = createApp().listen(config.port, () => {
   console.log(`[api] listening on http://localhost:${config.port} · database "${config.dbName}" · ${config.env}`);

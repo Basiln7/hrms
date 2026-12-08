@@ -1,13 +1,29 @@
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { envFilesFor, readMongoAddress } from './production';
 
-// Reads backend/.env when it exists, using Node's built-in loader. Real environment
-// variables win, so production can configure the server without a file.
-if (existsSync('.env')) process.loadEnvFile('.env');
+/** Set to true by the build (`backend/build.mjs`). The built server is the production one. */
+declare const __DELTA_BUILT__: boolean | undefined;
+const built = typeof __DELTA_BUILT__ !== 'undefined';
 
-const env = z
+// Every setting comes from the environment. A file beside this package's package.json fills
+// in what the environment does not say (Node's built-in loader: a real environment variable
+// always wins, so a host can configure the server with no file at all). The file is found from
+// where this code is, not from the folder a command happened to be run in.
+for (const name of envFilesFor({ built, test: process.env.NODE_ENV === 'test' })) {
+  const file = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  if (existsSync(file)) {
+    process.loadEnvFile(file);
+    break;
+  }
+}
+
+const parsed = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // The built server is for production unless it is told otherwise: forgetting to say so
+    // must not start it with development's open defaults.
+    NODE_ENV: z.enum(['development', 'test', 'production']).default(built ? 'production' : 'development'),
     /** The port the API listens on. */
     API_PORT: z.coerce.number().int().positive().optional(),
     /** What hosting platforms set. Honoured in production only: see `port` below. */
@@ -22,13 +38,19 @@ const env = z
     /** First-run setup asks for this. A secret, so it has no default. */
     SETUP_CODE: z.string().optional(),
   })
-  .parse(process.env);
+  .safeParse(process.env);
+
+// Names the setting and what is wrong with it, never its value: some of them are secrets.
+if (!parsed.success) throw new Error(`These settings are not right: ${parsed.error.issues.map((issue) => `${issue.path.join('.')} (${issue.message})`).join(', ')}. See backend/.env.example.`);
+const env = parsed.data;
 
 const isProduction = env.NODE_ENV === 'production';
 
 // Production runs on what it is told, never on a development default.
 const missing = (['MONGODB_URI', 'WEB_ORIGIN'] as const).filter((name) => isProduction && !env[name]);
-if (missing.length > 0) throw new Error(`Set ${missing.join(' and ')} before starting in production. See backend/.env.example.`);
+if (missing.length > 0) throw new Error(`Set ${missing.join(' and ')} before starting in production. See backend/.env.production.example.`);
+
+if (env.MONGODB_URI && !readMongoAddress(env.MONGODB_URI).valid) throw new Error('MONGODB_URI must start with mongodb:// or mongodb+srv://. See backend/.env.example.');
 
 const setupCode = env.SETUP_CODE?.trim() || null;
 if (setupCode !== null && setupCode.length < 16) throw new Error('SETUP_CODE must be at least 16 characters. See backend/.env.example.');

@@ -124,8 +124,8 @@ export function DayDialog({ employeeId, date, timeZone, asking, onClose, onChang
               {day.leave.units === 0.5 ? `, ${LEAVE_PART_LABEL[day.leave.part].toLowerCase()}` : ''}.{day.flags.includes('worked_on_leave') ? ' The hours worked are recorded, and the day still counts as leave.' : ''}
             </p>
           )}
-          {day.flags.includes('pending_leave') && <p className="muted">A leave request that includes this day is waiting for a decision. Until it is approved the day reads as it would without it.</p>}
-          {day.status === 'not_applicable' && <p className="muted">Attendance was not counted for this day: it is outside their time on a work schedule.</p>}
+          {day.flags.includes('pending_leave') && <p className="muted">A leave request for this day is waiting for a decision.</p>}
+          {day.status === 'not_applicable' && <p className="muted">Not counted: outside their time on a work schedule.</p>}
 
           {data.record?.note && (
             <div className="note">
@@ -217,7 +217,7 @@ export function DayDialog({ employeeId, date, timeZone, asking, onClose, onChang
           detail={data}
           onClose={() => setDialog(null)}
           onSent={() => {
-            toast('Your request is sent. You will see here when it is decided.');
+            toast('Request sent.');
             changed();
           }}
         />
@@ -250,7 +250,7 @@ export function DayDialog({ employeeId, date, timeZone, asking, onClose, onChang
           }}
         />
       )}
-      {dialog === 'cancel' && <Confirm title="Cancel this request?" body="It is taken back and nobody decides it. You can ask again afterwards." confirmLabel="Cancel the request" onConfirm={() => void cancelRequest()} onClose={() => setDialog(null)} />}
+      {dialog === 'cancel' && <Confirm title="Cancel this request?" body="The request is withdrawn. You can ask again." confirmLabel="Cancel the request" onConfirm={() => void cancelRequest()} onClose={() => setDialog(null)} />}
     </>
   );
 }

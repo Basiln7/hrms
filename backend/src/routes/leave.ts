@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { HOLIDAY_YEAR_MAX, HOLIDAY_YEAR_MIN, LEAVE_PARTS, LEAVE_TONES, REASON_MAX, type LeavePart } from '@delta-hrms/shared';
+import { HOLIDAY_YEAR_MAX, HOLIDAY_YEAR_MIN, LEAVE_ACCRUALS, LEAVE_PARTS, LEAVE_TONES, REASON_MAX, type LeavePart } from '@delta-hrms/shared';
 import { contextOf, requirePermission } from '../http/context';
 import { id, idList, text } from '../http/schemas';
 import { approveLeave, cancelLeave, listLeave, previewLeave, rejectLeave, submitLeave } from '../services/leave';
@@ -38,6 +38,8 @@ leaveTypeRoutes.patch('/:id', requirePermission('leave.configure'), async (req, 
 const policyEntry = z.strictObject({
   leaveTypeId: id,
   annualDays: z.number(),
+  // Optional for callers made before it existed: they meant all at the start of the year.
+  accrual: z.enum(LEAVE_ACCRUALS).default('yearly'),
   prorateFirstYear: z.boolean(),
   carryForwardMax: z.number(),
   eligibleAfterDays: z.number(),

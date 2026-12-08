@@ -47,7 +47,7 @@ export default function Records() {
       <div className="page-head">
         <div>
           <h1>Attendance records</h1>
-          <p>{data ? `${dayDate(data.from)} to ${dayDate(data.to)} · ${data.total} ${data.total === 1 ? 'day' : 'days'}, each as it reads now` : 'Everyone’s days, as they read now.'}</p>
+          <p>{data ? `${dayDate(data.from)} to ${dayDate(data.to)} · ${data.total} ${data.total === 1 ? 'day' : 'days'}` : 'Everyone’s days.'}</p>
         </div>
         {can('reports.export') && (
           <div className="head-actions">
@@ -103,7 +103,7 @@ export default function Records() {
         <div className="grid">
           <section className="card col-12" aria-label="Days">
             {data.items.length === 0 ? (
-              <Empty icon={<ClipboardList size={30} />} title="No days match" body={filtered ? 'Try other dates or fewer filters. Days off on which nothing happened are listed only when you ask for them by status.' : 'Nothing has been counted in this stretch yet.'} />
+              <Empty icon={<ClipboardList size={30} />} title="No days match" body={filtered ? 'Try other dates or fewer filters.' : 'Nothing has been counted in this stretch yet.'} />
             ) : (
               <div className="table-wrap">
                 <table className="table">
@@ -142,11 +142,11 @@ export default function Records() {
                 <h2 className="card-title" id="records-late">
                   Late entries
                 </h2>
-                <p className="card-sub">In these dates, for the people in view, most often first</p>
+                <p className="card-sub">Most often first</p>
               </div>
             </div>
             {data.late.length === 0 ? (
-              <p className="muted">Nobody was late in this stretch.</p>
+              <p className="muted">Nobody was late.</p>
             ) : (
               <ul className="upcoming late-list">
                 {data.late.map((row) => (

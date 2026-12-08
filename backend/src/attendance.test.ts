@@ -65,6 +65,17 @@ describe.skipIf(!reachable)('attendance', () => {
       expect(inAnswer.body.day).toMatchObject({ status: 'working', checkInAt: moment(MON, '08:55'), checkOutAt: null, flags: [], closableUntil: moment(TUE, '00:55') });
       expect(inAnswer.body.can).toEqual({ checkIn: false, checkOut: true, startBreak: false, endBreak: false });
 
+      // An hour in, half a day is not worked yet: a check-out is refused, with when it opens, and nothing is written (plan.md, D97).
+      setNow(MON, '09:55');
+      const tooEarly = await punch(arjun, 'check-out');
+      expect(tooEarly.status).toBe(409);
+      expect(tooEarly.body.error).toBe('You cannot check out yet. Check-out opens once half a day is worked (4 h): 3 h to go. If you have to leave before that, ask for a correction of the check-out once the day has closed.');
+      expect(await docOf('employee', MON)).toMatchObject({ checkOutAt: null, version: 1 });
+      // One minute short of half a day it is still refused; the page is told the day is open all the while.
+      setNow(MON, '12:54');
+      expect((await punch(arjun, 'check-out')).status).toBe(409);
+      expect((await today(arjun)).can).toEqual({ checkIn: false, checkOut: true, startBreak: false, endBreak: false });
+
       setNow(MON, '13:00');
       expect((await today(arjun)).day).toMatchObject({ status: 'working', grossMinutes: 245, workedMinutes: 245 });
 

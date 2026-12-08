@@ -1,90 +1,122 @@
 /* ==========================================================================
-   Delta HRMS — theme tokens
-   Cool blues on slate neutrals (plan.md, D95): calm, and plain about what matters.
-   [data-theme='dark'] and [data-theme='light'] swap the same names, so nothing outside
-   this file names a colour of its own.
+   Any Items HRMS — theme tokens
+   From the Any Items brand kit v1.0.0 (plan.md, D99): orange for action, ink for
+   reading, warm neutrals for the room around them. [data-theme='dark'] and
+   [data-theme='light'] swap the same names, so nothing outside this file names a
+   colour of its own.
 
    How the surfaces stack: --side is the frame (the sidebar and the top bar), --bg is the
    page inside the frame, --surface is a card on the page, --inset is a well inside a card.
 
-   One blue is the accent: what is selected, what is pressed, where you are. Green, amber
-   and red are kept for what they mean (present, late, absent) and used for nothing else.
+   How orange is used (the kit's rule for apps): it marks what is selected and the few
+   accents; it is never the primary button, which is ink (--primary). Text on orange is
+   always ink: white on orange is 2.9:1. Orange as text is --accent-text (the kit's
+   "brand-ink"). Green, amber and red are the kit's status colours, kept for what they mean
+   (present, late, absent) and always with a word or an icon beside them.
 
    --text-3, the faintest text, is used for small labels and table headings, and is chosen
    to read at 4.5:1 or better against every one of those backgrounds.
    ========================================================================== */
 
 :root {
-  --font-display: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
-  /* For a clock and a stopwatch: every digit the same width, so nothing shifts as it ticks. */
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
-  --r-lg: 18px;
+  /* Bricolage Grotesque for headings and big figures, Geist for everything people read,
+     Geist Mono for figures in text, tables and clocks. Self-hosted: nothing is fetched from
+     another site. */
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --r-lg: 16px;
   --r-md: 12px;
   --r-sm: 8px;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* The kit's ease-out-expo. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Orange words on the dashboard's ink banner and the sign-in panel, which are dark in both themes. */
+  --on-hero-accent: #ff8a4c;
 }
 
 :root,
 [data-theme='light'] {
   color-scheme: light;
   --side: #ffffff;
-  --bg: #f1f5f9;
+  --bg: #faf6f3;
   --surface: #ffffff;
-  --surface-hover: #f6f8fb;
-  --inset: #f4f7fa;
-  --track: #e2e8f0;
-  --line: rgba(15, 23, 42, 0.09);
-  --line-strong: rgba(15, 23, 42, 0.17);
-  --text: #0f172a;
-  --text-2: #475569;
-  --text-3: #5b687b;
-  --accent: #2563eb;
-  --accent-ink: #ffffff;
-  --accent-text: #1d4ed8;
-  --amber: #b45f06;
+  --surface-hover: #faf6f3;
+  --inset: #faf6f3;
+  --track: #e8e0da;
+  --line: rgba(28, 20, 16, 0.1);
+  --line-strong: rgba(28, 20, 16, 0.2);
+  /* The edge of a field: 3:1 against the card, so a field can be found without its label. */
+  --line-input: #8c7f76;
+  --text: #1c1410;
+  --text-2: #6b5e55;
+  --text-3: #7a6d64;
+  --accent: #ff6a1a;
+  --accent-ink: #1c1410;
+  --accent-text: #c2410c;
+  --focus: #c2410c;
+  /* The primary button: ink, as the kit asks for in apps. */
+  --primary: #1c1410;
+  --primary-hover: #2b211b;
+  --on-primary: #ffffff;
+  --primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px -8px rgba(28, 20, 16, 0.6);
+  --amber: #854d0e;
   --pink: #9f4a8f;
-  --blue: #0b7285;
-  --green: #17794a;
-  --red: #c0392f;
+  --blue: #0369a1;
+  --green: #08704c;
+  --red: #c81e1e;
   --violet: #5b5bd6;
-  --orange: #b9560f;
-  /* The banner at the top of the dashboard: the accent, from deeper to lighter. White text reads at 4.5:1 or better on all of it. */
-  --hero-from: #1e40af;
-  --hero-to: #2563eb;
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -20px rgba(15, 23, 42, 0.16);
-  --shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
-  --scrim: rgba(15, 23, 42, 0.4);
+  --orange: #ee550a;
+  /* The check-in button, and nothing else: go, and late. Stronger than the green and red used for words, because here the colour is a signal seen from across a room. */
+  --go: #16a34a;
+  --late: #dc2626;
+  /* The banner at the top of the dashboard and the sign-in panel: ink, warmed towards its edge. White text reads at 14:1 or better on all of it. */
+  --hero-from: #1c1410;
+  --hero-to: #30251f;
+  /* Depth, in three steps: a card resting on the page, something lifted (under the pointer, a menu), and something over the page (a dialog). Warm, and few. */
+  --card-shadow: 0 1px 2px rgba(28, 20, 16, 0.04), 0 18px 40px -28px rgba(28, 20, 16, 0.18);
+  --lift-shadow: 0 4px 8px rgba(28, 20, 16, 0.06), 0 16px 40px -12px rgba(28, 20, 16, 0.22);
+  --shadow: 0 4px 8px rgba(28, 20, 16, 0.06), 0 28px 64px -12px rgba(28, 20, 16, 0.3);
+  --scrim: rgba(28, 20, 16, 0.42);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --side: #0f172a;
-  --bg: #0b1120;
-  --surface: #141d2f;
-  --surface-hover: #1e293b;
-  --inset: #0e1626;
-  --track: #263349;
-  --line: rgba(148, 163, 184, 0.14);
-  --line-strong: rgba(148, 163, 184, 0.26);
-  --text: #f1f5f9;
-  --text-2: #a8b4c6;
-  --text-3: #8c99ae;
-  --accent: #2563eb;
-  --accent-ink: #ffffff;
-  --accent-text: #6ea8fe;
-  --amber: #f2b84b;
+  --side: #1c1410;
+  --bg: #161009;
+  --surface: #241a15;
+  --surface-hover: #30251f;
+  --inset: #1c1410;
+  --track: #3b2f28;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --line-input: #8c7f76;
+  --text: #ffffff;
+  --text-2: #b9ada4;
+  --text-3: #a89c93;
+  --accent: #ff6a1a;
+  --accent-ink: #1c1410;
+  --accent-text: #ff8a4c;
+  --focus: #ff8a4c;
+  --primary: #ffffff;
+  --primary-hover: #f3ece6;
+  --on-primary: #1c1410;
+  --primary-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  --amber: #fde047;
   --pink: #e3a8dc;
-  --blue: #5cc6dc;
-  --green: #4cc38a;
-  --red: #f0817a;
+  --blue: #7dd3fc;
+  --green: #3ddc97;
+  --red: #ff8a80;
   --violet: #a5a8f7;
-  --orange: #f0995a;
-  --hero-from: #1e40af;
-  --hero-to: #2563eb;
-  --card-shadow: none;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  --scrim: rgba(2, 6, 23, 0.68);
+  --orange: #ff8a4c;
+  --go: #22c55e;
+  --late: #ef4444;
+  --hero-from: #30251f;
+  --hero-to: #241a15;
+  /* On a dark page depth is light, not shadow: a hairline of light along the top edge of whatever is raised. */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --lift-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 70px -14px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(10, 6, 4, 0.7);
 }
 
 :root {
@@ -94,7 +126,11 @@
   --red-ink: color-mix(in srgb, var(--red) 65%, var(--text));
   --amber-ink: color-mix(in srgb, var(--amber) 65%, var(--text));
 
-  /* Avatar tints, in order: the cool end of the palette, so a list of people stays quiet. */
+  /* The accent as a wash: behind what is chosen or under the pointer, never behind long text.
+     Light enough that orange words on it still read at 4.5:1. */
+  --accent-soft: color-mix(in srgb, var(--accent) 6%, transparent);
+
+  /* Avatar tints, in order: so a list of people stays quiet, only the first is the brand's. */
   --c1: var(--accent-text);
   --c2: var(--blue);
   --c3: var(--violet);

@@ -1,6 +1,6 @@
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Building2, CalendarCheck, CalendarClock, CalendarRange, ClipboardList, FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Plane, ScrollText, Settings, SlidersHorizontal, TreePalm, Users, UsersRound, WifiOff, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, CalendarClock, CalendarRange, ClipboardList, FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Plane, ScrollText, Settings, SlidersHorizontal, TreePalm, Users, UsersRound, WifiOff, type LucideIcon } from 'lucide-react';
 import type { PermissionId } from '@delta-hrms/shared';
 import { useAuth, useMe } from '../context/AuthContext';
 import { readJson, writeJson } from '../lib/storage';
@@ -84,7 +84,7 @@ function sectionOf(pathname: string): string {
 
 export function Layout() {
   const { logout, can, offline, approvalsWaiting, unreadAnnouncements } = useAuth();
-  const { employee, company } = useMe();
+  const { employee } = useMe();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => readJson(COLLAPSE_KEY, false));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -137,15 +137,6 @@ export function Layout() {
       </a>
       <aside className="sidebar" aria-label="Main navigation" ref={sidebarRef}>
         <Brand />
-        <div className="side-company" title={collapsed ? company.name : undefined}>
-          <span className="side-company-icon" aria-hidden="true">
-            <Building2 size={18} />
-          </span>
-          <span className="side-company-text">
-            <b>{company.name || 'Your company'}</b>
-            <small>{company.timeZone}</small>
-          </span>
-        </div>
         <nav className="nav">
           {groups.map(({ group, items }) => (
             <Fragment key={group}>

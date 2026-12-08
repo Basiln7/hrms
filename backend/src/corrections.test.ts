@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   addDays,
   DAY_CHANGED,
+  dayInWords,
   exampleA,
   OWN_RECORD_MESSAGE,
   zonedToInstant,
@@ -73,6 +74,21 @@ async function work(key: string, date: string, inTime: string, outTime: string |
   await punch(key, 'check-out');
 }
 
+/**
+ * A check-out made before half a day was worked. The API refuses one (plan.md, D97), so the day
+ * is written as the days recorded before that rule are: straight into the database, in the
+ * shape a punch leaves.
+ */
+async function checkedOutEarly(key: string, date: string, outTime: string) {
+  const at = moment(date, outTime);
+  const doc = await docOf(key, date);
+  const result = await mod.db().attendanceDays.updateOne(
+    { _id: doc._id, checkOutAt: null },
+    { $set: { checkOutAt: at, updatedAt: at }, $push: { history: { ...doc.history[0]!, at, kind: 'check_out', after: { checkOutAt: at } } }, $inc: { version: 1 } },
+  );
+  expect(result.modifiedCount).toBe(1);
+}
+
 const ask = (key: string, date: string, type: CorrectionType, more: Partial<CorrectionInput> = {}) =>
   person(key).then((client) => client.post<CorrectionRequest & ErrorPayload>('/regularizations', { date, type, checkIn: null, checkOut: null, status: null, reason: 'Forgot at the client site', ...more }));
 /** Sends a request that must be accepted, and returns it. */
@@ -105,7 +121,14 @@ describe.skipIf(!reachable)('attendance corrections', () => {
     expect(given.body.assigned).toHaveLength(1);
 
     await work('manager', MON, '09:00', null); // Fatima forgets to check out.
-    await work('hr', MON, '09:00', '11:00'); // Rahul: two hours, counted absent.
+    // Rahul leaves after two hours. A check-out that early is refused, and says when it opens.
+    await work('hr', MON, '09:00', null);
+    setNow(MON, '11:00');
+    const tooEarly = await (await person('hr')).post<ErrorPayload>('/attendance/check-out');
+    expect(tooEarly.status).toBe(409);
+    expect(tooEarly.body.error).toBe('You cannot check out yet. Check-out opens once half a day is worked (4 h): 2 h to go. If you have to leave before that, ask for a correction of the check-out once the day has closed.');
+    // The rest of this file needs a day of two hours, counted absent: as one recorded before that rule.
+    await checkedOutEarly('hr', MON, '11:00');
     await work('employee', MON, '09:26', '18:30'); // Arjun: late, a full day.
     await work('divya', MON, '10:00', '15:00'); // Divya: five hours, a half-day.
     // Joseph and Sneha do not come in at all.
@@ -160,7 +183,7 @@ describe.skipIf(!reachable)('attendance corrections', () => {
         requestId: request.id,
       });
       expect((await dayOf('employee', MON)).day).toMatchObject({ status: 'present', lateMinutes: 26, flags: ['late', 'late_excused'] });
-      expect((await auditOf('correction.approved')).at(-1)).toMatchObject({ summary: `Approved Arjun Das's request to correct ${MON} (late explanation).`, actor: { name: 'Fatima Khan' }, employeeId: await idByKey('employee') });
+      expect((await auditOf('correction.approved')).at(-1)).toMatchObject({ summary: `Approved Arjun Das's request to correct ${dayInWords(MON)} (late entry explanation).`, actor: { name: 'Fatima Khan' }, employeeId: await idByKey('employee') });
       expect((await (await person('manager')).get<MePayload>('/me')).body.approvalsWaiting).toBe(0);
     });
 
@@ -291,7 +314,7 @@ describe.skipIf(!reachable)('attendance corrections', () => {
       expect(rejected.body).toMatchObject({ status: 'rejected', settled: true, decidedByName: 'Anita Menon', decisionNote: 'The visit was on Tuesday' });
       expect(await docOf('hr', MON)).toMatchObject({ version: 2, override: null });
       expect((await dayOf('hr', MON)).day).toMatchObject({ status: 'absent', flags: expect.not.arrayContaining(['pending_correction', 'corrected']) as unknown });
-      expect((await auditOf('correction.rejected')).at(-1)?.summary).toBe(`Rejected Rahul Nair's request to correct ${MON}: The visit was on Tuesday`);
+      expect((await auditOf('correction.rejected')).at(-1)?.summary).toBe(`Rejected Rahul Nair's request to correct ${dayInWords(MON)}: The visit was on Tuesday`);
       // Decided is decided.
       expect((await admin.post<ErrorPayload>(`/regularizations/${rahuls.id}/reject`, { note: 'Again' })).body.error).toBe('That request was already rejected by Anita Menon.');
       expect((await approve('admin', rahuls.id, 2)).status).toBe(409);
@@ -360,7 +383,10 @@ describe.skipIf(!reachable)('attendance corrections', () => {
       const [byHr, byAdmin] = await Promise.all([approve('hr', request.id, 2), approve('admin', request.id, 2)]);
       expect([byHr.status, byAdmin.status].sort()).toEqual([200, 409]);
       const loser = byHr.status === 409 ? byHr : byAdmin;
-      expect(loser.body.error).toMatch(/^That request was already approved by (Rahul Nair|Anita Menon)\.$/);
+      // Whichever arrives second is refused. It finds the decision already made, or, when it read the
+      // request a moment before that, the day already changed by it: both mean it changed nothing.
+      const refusedAs = loser.body.code === DAY_CHANGED ? 'the day had changed' : loser.body.error;
+      expect(refusedAs).toMatch(/^(the day had changed|That request was already approved by (Rahul Nair|Anita Menon)\.)$/);
 
       const again = await approve('manager', request.id, 2);
       expect(again.status).toBe(409);
@@ -482,7 +508,7 @@ describe.skipIf(!reachable)('attendance corrections', () => {
       const doc = await docOf('joseph', WED);
       // Text that looks like a field name is stored as the text it is.
       expect(doc.history).toEqual([{ at: moment(day(5), '19:05'), by: await idByKey('hr'), byName: 'Rahul Nair', kind: 'corrected', before: { checkInAt: null, checkOutAt: null, override: null, lateExcused: false }, after: { checkInAt: moment(WED, '09:00'), checkOutAt: moment(WED, '18:00') }, reason: '$checkInAt was never recorded: he was at the bank' }]);
-      expect((await auditOf('attendance.corrected')).at(-1)).toMatchObject({ actor: { name: 'Rahul Nair' }, employeeId: await idByKey('joseph'), summary: `Corrected Joseph Mathew's attendance on ${WED}: $checkInAt was never recorded: he was at the bank`, after: { checkInAt: moment(WED, '09:00') } });
+      expect((await auditOf('attendance.corrected')).at(-1)).toMatchObject({ actor: { name: 'Rahul Nair' }, employeeId: await idByKey('joseph'), summary: `Corrected Joseph Mathew's attendance on ${dayInWords(WED)}: $checkInAt was never recorded: he was at the bank`, after: { checkInAt: moment(WED, '09:00') } });
     });
 
     it('are not made over a day that has changed, nor without a reason, nor to no effect', async () => {

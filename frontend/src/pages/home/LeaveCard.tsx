@@ -26,7 +26,7 @@ export function LeaveCard({ leave }: { leave: MyDashboardPayload['leave'] }) {
         </Link>
       </div>
       {leave.balances.length === 0 ? (
-        <p className="muted">Your leave policy grants nothing yet for this leave year.</p>
+        <p className="muted">No leave granted yet this year.</p>
       ) : (
         <ul className="leave-mini">
           {leave.balances.map(({ type, balance }) => (

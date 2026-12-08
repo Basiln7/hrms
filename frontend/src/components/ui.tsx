@@ -30,16 +30,6 @@ export function Badge({ color, dot, plain, children }: { color: string; dot?: bo
   );
 }
 
-export function BrandMark({ size = 18 }: { size?: number }) {
-  return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-        <path d="M12 4.5 20.5 19.5h-17z" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
-}
-
 export function Field({ label, children, full }: { label: string; children: ReactNode; full?: boolean }) {
   return (
     <label className={full ? 'field full' : 'field'}>

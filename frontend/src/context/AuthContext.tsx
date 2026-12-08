@@ -123,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (error) {
           return messageOf(error);
         }
-        return (await load()) === 'in' ? null : 'Signed in, but the server could not be reached to load your account. Please try again.';
+        return (await load()) === 'in' ? null : 'Signed in, but your account could not be loaded. Try again.';
       },
       logout: async () => {
         signedIn.current = false;

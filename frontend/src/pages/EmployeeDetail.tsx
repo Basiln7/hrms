@@ -136,7 +136,7 @@ export default function EmployeeDetail() {
             </>
           )}
         </div>
-        {can('employees.manage') && mine && <p className="note" style={{ marginTop: 16 }}>This is your own record. Another HR or Admin makes changes to it.</p>}
+        {can('employees.manage') && mine && <p className="note" style={{ marginTop: 16 }}>Your own record. Another HR or Admin edits it.</p>}
         {can('employees.manage') && !mine && !mayChangeAccount && <p className="note" style={{ marginTop: 16 }}>Only an Admin can change an HR or Admin account.</p>}
       </section>
 
@@ -157,7 +157,7 @@ export default function EmployeeDetail() {
           </dl>
           <h3 className="subhead">Attendance counts for</h3>
           {e.employment.length === 0 ? (
-            <p className="muted">Nothing yet. It starts counting from their first schedule.</p>
+            <p className="muted">Nothing counted yet.</p>
           ) : (
             <ul className="plain-words">
               {e.employment.map((p) => (
@@ -178,7 +178,7 @@ export default function EmployeeDetail() {
               <h2 className="card-title" id="person-schedule">
                 Work schedule
               </h2>
-              <p className="card-sub">The rules their attendance is judged by. Theirs alone: changing a standard schedule does not change this.</p>
+              <p className="card-sub">The rules their attendance is judged by.</p>
             </div>
             {mayChangeSchedule && s && (
               <button type="button" className="btn sm" onClick={() => setDialog('assign')}>
@@ -211,7 +211,7 @@ export default function EmployeeDetail() {
                         <TreePalm size={15} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 6 }} />
                         {calendarOf(s.current)}
                       </b>
-                      <span>{s.current.holidayCalendarId ? 'Their holidays come from this calendar.' : 'No day is a holiday for them until they are put on a calendar.'}</span>
+                      <span>{s.current.holidayCalendarId ? 'Their holidays come from this calendar.' : 'No holidays until they are on a calendar.'}</span>
                     </div>
                     {mayChangeCalendar && (
                       <button type="button" className="btn ghost sm" onClick={() => setDialog('calendar')}>
@@ -224,7 +224,7 @@ export default function EmployeeDetail() {
                 <Empty
                   icon={<CalendarClock size={30} />}
                   title={e.status === 'inactive' ? 'No schedule in force' : s.planned.length > 0 ? 'Their schedule has not started yet' : 'No schedule yet'}
-                  body={e.status === 'inactive' ? 'They are deactivated, and never started on a schedule. Nothing is counted for them.' : s.planned.length > 0 ? 'Until it starts they cannot check in, and nothing is counted.' : 'Without one they cannot check in, and no attendance is counted.'}
+                  body={e.status === 'inactive' ? 'Deactivated before any schedule started.' : s.planned.length > 0 ? 'Until it starts, they cannot check in.' : 'Without one, they cannot check in.'}
                 />
               )}
 
@@ -289,7 +289,7 @@ export default function EmployeeDetail() {
               <h2 className="card-title" id="person-leave">
                 Leave
               </h2>
-              <p className="card-sub">Their leave policy, what is left of each kind, and what became of every request.</p>
+              <p className="card-sub">Policy, balances and requests.</p>
             </div>
           </div>
           <PersonLeave employeeId={e.id} mine={mine} />

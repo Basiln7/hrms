@@ -22,9 +22,12 @@ export const DEMO_LEAVE_TYPES: readonly LeaveTypeInput[] = [
 
 export const DEMO_POLICY = 'Standard leave';
 
-/** The sample policy's rules, by leave code. Each one shows a different rule at work. */
+/**
+ * The sample policy's rules, by leave code. Each one shows a different rule at work. Casual
+ * leave is given month by month, one day on the 1st of each month (plan.md D102).
+ */
 const DEMO_RULES: Record<string, Partial<PolicyEntry>> = {
-  CL: { annualDays: 12, maxConsecutiveDays: 3 },
+  CL: { annualDays: 12, accrual: 'monthly', maxConsecutiveDays: 3 },
   EL: { annualDays: 15, carryForwardMax: 10, minNoticeDays: 7, eligibleAfterDays: 90 },
   SL: { annualDays: 8, backdateDays: 7 },
   LOP: { annualDays: 0, backdateDays: 7 },
@@ -66,8 +69,9 @@ export async function seedLeaveRequests(idOf: (key: string) => string, today: Lo
   };
   const from = (first: number, last: number) => Array.from({ length: Math.abs(last - first) + 1 }, (_, i) => addDays(today, first + (last >= first ? i : -i)));
 
-  // A request still waiting for its approver, and one approved for the weeks ahead.
-  await ask('divya', 'CL', from(3, 9), 2, 'A family function out of town.');
+  // A request still waiting for its approver, and one approved for the weeks ahead. One day of
+  // casual leave, which is given month by month: in January there is only one to ask for.
+  await ask('divya', 'CL', from(3, 9), 1, 'A family function out of town.');
   const planned = await ask('imran', 'EL', from(10, 16), 3, 'A short trip home.');
   if (planned) await approveLeave(actingAs(who('lead')), planned.id, 'Enjoy the trip.');
 

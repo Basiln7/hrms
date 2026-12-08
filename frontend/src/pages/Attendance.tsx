@@ -177,7 +177,8 @@ export default function Attendance() {
         <div>
           <h1>{mine ? 'Attendance' : `${data.employee.name}’s attendance`}</h1>
           <p>
-            {monthInWords(shown)} · {mine ? 'your days' : data.employee.code}, as they read now · {data.timeZone}
+            {monthInWords(shown)}
+            {mine ? '' : ` · ${data.employee.code} · ${data.timeZone}`}
           </p>
         </div>
         <div className="head-actions">
@@ -226,16 +227,16 @@ export default function Attendance() {
 
       {!applies ? (
         <section className="card">
-          <Empty icon={<CalendarDays size={30} />} title={`Nothing is counted in ${monthInWords(shown)}`} body={mine ? 'Attendance counts from your first day on a work schedule, and only while you are employed. This month is outside that.' : 'Attendance counts from their first day on a work schedule, and only while they are employed. This month is outside that.'} />
+          <Empty icon={<CalendarDays size={30} />} title={`Nothing is counted in ${monthInWords(shown)}`} body={mine ? 'No attendance is counted for you in this month.' : 'No attendance is counted for them in this month.'} />
         </section>
       ) : (
         <div className="att" data-view={view}>
           <section className="card" aria-label="The month in numbers" style={{ marginBottom: 18 }}>
             <SummaryTiles summary={s} />
             <p className="tiles-foot">
-              {count(s.workingDays, 'working day', 'working days')} counted · {count(s.holidays, 'holiday', 'holidays')} · {count(s.weeklyOffs, 'weekly off', 'weekly offs')}
-              {s.unresolvedDays > 0 ? ` · ${count(s.unresolvedDays, 'day', 'days')} with no check-out, not yet counted either way` : ''}
-              {s.halfDays > 0 ? '. Absent includes the half that is missing from each half-day.' : '.'}
+              {count(s.workingDays, 'working day', 'working days')} · {count(s.holidays, 'holiday', 'holidays')} · {count(s.weeklyOffs, 'weekly off', 'weekly offs')}
+              {s.unresolvedDays > 0 ? ` · ${s.unresolvedDays} unresolved` : ''}
+              {s.halfDays > 0 ? ' · a half-day counts half absent' : ''}
             </p>
           </section>
 
@@ -263,14 +264,14 @@ export default function Attendance() {
             <div className="card-head">
               <div>
                 <h2 className="card-title">Day by day</h2>
-                <p className="card-sub">{lateOnly ? count(listed.length, 'late entry', 'late entries') : 'Every day so far, in order. Open one for its times and history.'}</p>
+                <p className="card-sub">{lateOnly ? count(listed.length, 'late entry', 'late entries') : 'Open a day for its times and history.'}</p>
               </div>
               <label className="check">
                 <input type="checkbox" checked={lateOnly} onChange={(e) => setLateOnly(e.target.checked)} />
                 Late entries only
               </label>
             </div>
-            {listed.length === 0 ? <p className="muted">{lateOnly ? `No late entries in ${monthInWords(shown)}.` : `Nothing has happened yet in ${monthInWords(shown)}.`}</p> : <DayRows days={listed} timeZone={data.timeZone} onOpen={setOpen} />}
+            {listed.length === 0 ? <p className="muted">{lateOnly ? `No late entries in ${monthInWords(shown)}.` : `Nothing yet in ${monthInWords(shown)}.`}</p> : <DayRows days={listed} timeZone={data.timeZone} onOpen={setOpen} />}
           </section>
         </div>
       )}

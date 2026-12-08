@@ -1,0 +1,17 @@
+{
+  "name": "any-items-hrms-walkthrough",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Makes the beginner's walkthrough video from the real app. Not part of the HRMS; never deployed.",
+  "scripts": {
+    "server": "node --import tsx film-server.ts",
+    "film": "node film.mjs",
+    "sweep": "node sweep.mjs",
+    "voice": "powershell -NoProfile -ExecutionPolicy Bypass -File voice.ps1",
+    "compose": "node compose.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

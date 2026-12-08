@@ -21,7 +21,7 @@ export default function Announcements() {
       <div className="page-head">
         <div>
           <h1>Announcements</h1>
-          <p>{data ? (data.items.length === 0 ? 'What the company wants you to know.' : data.unread === 0 ? 'You have read them all.' : `${data.unread} ${data.unread === 1 ? 'is' : 'are'} new for you. Open one to read it.`) : 'What the company wants you to know.'}</p>
+          <p>{data ? (data.items.length === 0 ? 'News from the company.' : data.unread === 0 ? 'All read.' : `${data.unread} new.`) : 'News from the company.'}</p>
         </div>
         {can('announcements.manage') && (
           <div className="head-actions">
@@ -38,7 +38,7 @@ export default function Announcements() {
         ) : !data ? (
           <SkeletonLines lines={6} />
         ) : data.items.length === 0 ? (
-          <Empty icon={<Megaphone size={30} />} title="No announcements right now" body="When HR posts something for you, your department or your role, it appears here and on your home page." />
+          <Empty icon={<Megaphone size={30} />} title="No announcements right now" body="Posts for you appear here." />
         ) : (
           <AnnouncementList items={data.items} timeZone={company.timeZone} onRead={reload} />
         )}

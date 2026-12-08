@@ -4,9 +4,11 @@ import {
   can,
   changeKind,
   correctableOf,
+  CORRECTION_INFO,
   correctionTypesFor,
   DAY_CHANGED,
   DAY_NOTE_MAX,
+  dayInWords,
   decidableBy,
   evaluateDay,
   leaveOnDate,
@@ -40,6 +42,9 @@ import { newId } from '../ids';
 import { assertInScope, guardOwnRecord, loadOrg } from './access';
 import { contextFor, inputFor, rulesOf, toRecord, type PersonContext } from './attendance';
 import { recordAudit } from './audit';
+
+/** A kind of correction as the audit log names it: "missing check-out". */
+const kindInWords = (type: CorrectionInput['type']) => CORRECTION_INFO[type].label.toLowerCase();
 
 /*
  * Attendance corrections (plan.md, sections 5.3 and 8).
@@ -128,7 +133,7 @@ export async function submitCorrection(ctx: RequestContext, input: CorrectionInp
     if (isDuplicateKey(error)) throw conflict(ALREADY_WAITING);
     throw error;
   }
-  await recordAudit(ctx, { action: 'correction.requested', targetType: 'correction', targetId: request.id, employeeId: request.employeeId, summary: `${ctx.employee.name} asked for a correction of ${input.date} (${input.type.replaceAll('_', ' ')}).`, before: request.original, after: change });
+  await recordAudit(ctx, { action: 'correction.requested', targetType: 'correction', targetId: request.id, employeeId: request.employeeId, summary: `${ctx.employee.name} asked for a correction of ${dayInWords(input.date)} (${kindInWords(input.type)}).`, before: request.original, after: change });
   return request;
 }
 
@@ -140,7 +145,7 @@ export async function cancelCorrection(ctx: RequestContext, id: string): Promise
   const at = clock.nowIso();
   const cancelled = await db().corrections.findOneAndUpdate({ _id: id, status: 'pending' }, { $set: { status: 'cancelled', settled: true, decidedBy: ctx.employee.id, decidedByName: ctx.employee.name, decidedAt: at } }, { returnDocument: 'after' });
   if (!cancelled) throw conflict(`That request has already been ${existing.status === 'pending' ? 'decided' : existing.status}.`);
-  await recordAudit(ctx, { action: 'correction.cancelled', targetType: 'correction', targetId: id, employeeId: existing.employeeId, summary: `${ctx.employee.name} cancelled their request to correct ${existing.date}.` });
+  await recordAudit(ctx, { action: 'correction.cancelled', targetType: 'correction', targetId: id, employeeId: existing.employeeId, summary: `${ctx.employee.name} cancelled their request to correct ${dayInWords(existing.date)}.` });
   return toRequest(cancelled);
 }
 
@@ -308,7 +313,7 @@ export async function approveCorrection(ctx: RequestContext, id: string, dayVers
     targetType: 'correction',
     targetId: id,
     employeeId: request.employeeId,
-    summary: `Approved ${target.name}'s request to correct ${request.date} (${request.type.replaceAll('_', ' ')}).`,
+    summary: `Approved ${target.name}'s request to correct ${dayInWords(request.date)} (${kindInWords(request.type)}).`,
     before: correctableOf(read.state.facts),
     after: { ...request.requested, note: note.trim() || undefined },
   });
@@ -327,7 +332,7 @@ export async function rejectCorrection(ctx: RequestContext, id: string, note: st
   );
   if (!rejected) throw alreadyDecided((await db().corrections.findOne({ _id: id })) ?? request);
   const target = await db().employees.findOne({ _id: request.employeeId }, { projection: { name: 1 } });
-  await recordAudit(ctx, { action: 'correction.rejected', targetType: 'correction', targetId: id, employeeId: request.employeeId, summary: `Rejected ${target?.name ?? 'someone'}'s request to correct ${request.date}: ${note.trim()}`, after: { note: note.trim() } });
+  await recordAudit(ctx, { action: 'correction.rejected', targetType: 'correction', targetId: id, employeeId: request.employeeId, summary: `Rejected ${target?.name ?? 'someone'}'s request to correct ${dayInWords(request.date)}: ${note.trim()}`, after: { note: note.trim() } });
   return toRequest(rejected);
 }
 
@@ -451,7 +456,7 @@ export async function correctDay(ctx: RequestContext, employeeId: string, date: 
 
   const outcome = await applyToDay({ employeeId, date, assignmentId: assignmentIdOn(read.person, date), change, kind: changeKind(change), by: ctx.employee, at: now.toISOString(), reason: input.reason.trim(), expectVersion: read.version });
   if (outcome !== 'applied') throw dayChanged();
-  await recordAudit(ctx, { action: 'attendance.corrected', targetType: 'attendance_day', targetId: attendanceId(employeeId, date), employeeId, summary: `Corrected ${target.name}'s attendance on ${date}: ${input.reason.trim()}`, before: correctableOf(read.state.facts), after: change, selfAdministered });
+  await recordAudit(ctx, { action: 'attendance.corrected', targetType: 'attendance_day', targetId: attendanceId(employeeId, date), employeeId, summary: `Corrected ${target.name}'s attendance on ${dayInWords(date)}: ${input.reason.trim()}`, before: correctableOf(read.state.facts), after: change, selfAdministered });
   return dayDetail(ctx, employeeId, date);
 }
 
@@ -470,6 +475,6 @@ export async function noteDay(ctx: RequestContext, employeeId: string, date: Loc
 
   const at = now.toISOString();
   await applyToDay({ employeeId, date, assignmentId: assignmentIdOn(read.person, date), change: {}, note: text ? { text, by: ctx.employee.id, byName: ctx.employee.name, at } : null, kind: 'note', by: ctx.employee, at, reason: '' });
-  await recordAudit(ctx, { action: text ? 'attendance.note.set' : 'attendance.note.removed', targetType: 'attendance_day', targetId: attendanceId(employeeId, date), employeeId, summary: text ? `Left a note on ${target.name}'s ${date}.` : `Removed the note on ${target.name}'s ${date}.`, before: { note: existing || null }, after: { note: text || null }, selfAdministered });
+  await recordAudit(ctx, { action: text ? 'attendance.note.set' : 'attendance.note.removed', targetType: 'attendance_day', targetId: attendanceId(employeeId, date), employeeId, summary: text ? `Left a note on ${target.name}'s ${dayInWords(date)}.` : `Removed the note on ${target.name}'s ${dayInWords(date)}.`, before: { note: existing || null }, after: { note: text || null }, selfAdministered });
   return dayDetail(ctx, employeeId, date);
 }

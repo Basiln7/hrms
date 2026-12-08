@@ -1,28 +1,32 @@
 /* ---------- Buttons, inputs, badges ---------- */
 
+/* The primary button is ink, as the kit asks for in apps: orange is kept for what is selected. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 650;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 6px 14px -12px var(--accent);
-  transition: transform 0.15s var(--ease), filter 0.15s, background 0.15s;
+  box-shadow: var(--primary-shadow);
+  transition:
+    transform 0.15s var(--ease),
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .btn:hover {
-  filter: brightness(0.93);
-  transform: translateY(-1px);
+  background: var(--primary-hover);
 }
 
 .btn:active {
-  transform: none;
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -40,7 +44,8 @@
 
 .btn.ghost:hover {
   background: var(--surface-hover);
-  filter: none;
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .btn.on-surface {
@@ -48,9 +53,13 @@
 }
 
 .btn.danger {
-  background: color-mix(in srgb, var(--red) 16%, transparent);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
   color: var(--red-ink);
   box-shadow: none;
+}
+
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--red) 22%, transparent);
 }
 
 .btn.block {
@@ -58,10 +67,10 @@
 }
 
 .btn.sm {
-  height: 34px;
+  height: 32px;
   padding: 0 12px;
-  font-size: 13.5px;
-  border-radius: 9px;
+  font-size: 13px;
+  border-radius: var(--r-sm);
 }
 
 .field {
@@ -100,28 +109,35 @@
 .select,
 .textarea {
   width: 100%;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
-  background: var(--inset);
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-input);
+  background: var(--surface);
   color: var(--text);
   outline: 0;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.input:hover:not(:focus, :disabled),
+.select:hover:not(:focus, :disabled),
+.textarea:hover:not(:focus, :disabled) {
+  border-color: var(--text-2);
 }
 
 .textarea {
   height: auto;
   min-height: 84px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   resize: vertical;
 }
 
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: var(--accent-text);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-text) 18%, transparent);
+  border-color: var(--focus);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 16%, transparent);
 }
 
 .input[aria-invalid='true'],
@@ -143,9 +159,9 @@
 .select {
   appearance: none;
   padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237c889c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238c7f76' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: right 14px center;
 }
 
 .input-icon {
@@ -227,7 +243,9 @@
   white-space: nowrap;
   /* The tone itself is too light to read at this size on a tint of itself: the words are the tone deepened towards the text colour. */
   color: color-mix(in srgb, var(--tone, var(--text-2)) 65%, var(--text));
-  background: color-mix(in srgb, var(--tone, var(--text-2)) 14%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--text-2)) 13%, transparent);
+  /* A hairline of the tone, so the pill has an edge on any background. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--text-2)) 22%, transparent);
 }
 
 .badge i {
@@ -257,7 +275,8 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: color-mix(in srgb, var(--tone, var(--text-2)) 65%, var(--text));
-  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  background: color-mix(in srgb, var(--tone) 17%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--text-2)) 26%, transparent);
 }
 
 .pager {

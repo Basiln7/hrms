@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil, Plus, TreePalm, TriangleAlert, Users } from 'lucide-react';
-import { approverInWords, daysInWords, LEAVE_TONE_COLOR, type AssignmentResult, type LeavePolicyRow, type LeaveSetupPayload, type LeaveType, type PersonOption } from '@delta-hrms/shared';
+import { approverInWords, daysInWords, LEAVE_TONE_COLOR, monthlyInWords, type AssignmentResult, type LeavePolicyRow, type LeaveSetupPayload, type LeaveType, type PersonOption } from '@delta-hrms/shared';
 import { AssignmentOutcome } from '../components/PeoplePicker';
 import { LoadError, SkeletonLines } from '../components/states';
 import { Badge, Confirm, Empty, TabPanel, Tabs, tone } from '../components/ui';
@@ -57,7 +57,7 @@ function PolicyCard({ policy, types, onEdit, onAssign, onDefault, onDelete }: { 
                   </td>
                   <td className="cell-end num">
                     {type && !type.paid && entry.annualDays === 0 ? '—' : dayCount(entry.annualDays)}
-                    {entry.annualDays > 0 && entry.prorateFirstYear && <span className="cell-sub">first year pro-rated</span>}
+                    {entry.annualDays > 0 && (entry.accrual === 'monthly' ? <span className="cell-sub">{monthlyInWords(entry.annualDays)} on the 1st of each month</span> : entry.prorateFirstYear && <span className="cell-sub">first year pro-rated</span>)}
                   </td>
                   <td className={entry.carryForwardMax > 0 ? undefined : 'cell-none'}>{entry.carryForwardMax > 0 ? `Up to ${daysInWords(entry.carryForwardMax)}` : 'None'}</td>
                   <td className={entry.maxConsecutiveDays !== null ? undefined : 'cell-none'}>{entry.maxConsecutiveDays !== null ? daysInWords(entry.maxConsecutiveDays) : 'No limit'}</td>
@@ -115,7 +115,7 @@ function BalancesTab() {
       {employeeId ? (
         <PersonLeave key={employeeId} employeeId={employeeId} mine={employeeId === me.id} />
       ) : (
-        <Empty icon={<TreePalm size={30} />} title="Choose a person" body="Their balances, their requests and everything added to their account are shown here. A balance is corrected with an adjustment, which carries your reason." />
+        <Empty icon={<TreePalm size={30} />} title="Choose a person" body="Their balances, requests and adjustments appear here." />
       )}
     </>
   );
@@ -156,7 +156,7 @@ export default function LeaveSetup() {
       <div className="page-head">
         <div>
           <h1>Leave setup</h1>
-          <p>Kinds of leave, the policies that say how much of each a person gets, and who is on which policy.{data ? ` The leave year is ${data.yearLabel}.` : ''}</p>
+          <p>Kinds of leave and policies.{data ? ` Leave year ${data.yearLabel}.` : ''}</p>
         </div>
         <div className="head-actions">
           {tab === 'types' && (
@@ -199,7 +199,7 @@ export default function LeaveSetup() {
             <p className="note warn" style={{ marginTop: 0 }}>
               <TriangleAlert size={16} aria-hidden="true" />
               <span>
-                {data.withoutPolicy} {data.withoutPolicy === 1 ? 'person is' : 'people are'} on no leave policy: nothing is granted to them and they cannot ask for leave. Use “Put people on it” on a policy.
+                {data.withoutPolicy} {data.withoutPolicy === 1 ? 'person is' : 'people are'} on no leave policy, so they cannot ask for leave. Use “Put people on it” on a policy.
               </span>
             </p>
           )}
@@ -208,7 +208,7 @@ export default function LeaveSetup() {
               <Empty
                 icon={<TreePalm size={30} />}
                 title="No leave policy yet"
-                body={activeTypes.length === 0 ? 'Start with the kinds of leave (casual, sick, earned, unpaid). A policy then says how many days of each a person gets.' : 'A policy says how many days of each kind a person gets a year, and the rules for asking. The first one is given to people as they are added.'}
+                body={activeTypes.length === 0 ? 'Add kinds of leave first, then a policy that grants days of each.' : 'A policy grants days of each kind and sets the rules for asking.'}
                 action={
                   activeTypes.length === 0 ? (
                     <button type="button" className="btn" onClick={() => setTab('types')}>
@@ -242,7 +242,7 @@ export default function LeaveSetup() {
             <Empty
               icon={<TreePalm size={30} />}
               title="No kind of leave yet"
-              body="Add the kinds your company gives: casual, sick, earned, unpaid. Each gets a short code and a colour."
+              body="Add the kinds of leave your company gives."
               action={
                 <button type="button" className="btn" onClick={() => setTypeDialog({})}>
                   <Plus size={17} aria-hidden="true" /> Add a kind of leave
@@ -341,7 +341,7 @@ export default function LeaveSetup() {
       {archiving && (
         <Confirm
           title={`Archive ${archiving.name}?`}
-          body="It can no longer be asked for, and no new allowance is granted for it. Leave already booked or taken under it stays as it is. It can be restored."
+          body="It can no longer be requested or granted. Booked leave stays. It can be restored."
           confirmLabel="Archive"
           onConfirm={() => void setArchived(archiving, true)}
           onClose={() => setArchiving(null)}

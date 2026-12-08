@@ -90,7 +90,7 @@ export function AssignDialog({ target, onClose, onDone }: { target: ForPerson | 
       const fields = fieldsOf(error);
       const mapped = { ...rulesErrors(fields), ...(fields.scheduleId ? { scheduleId: fields.scheduleId } : {}), ...(fields.effectiveFrom ? { effectiveFrom: fields.effectiveFrom } : {}) };
       setErrors(mapped);
-      setFailure(Object.keys(mapped).length > 0 ? 'Some of the rules need another look. Each one is marked.' : messageOf(error));
+      setFailure(Object.keys(mapped).length > 0 ? 'Check the marked rules.' : messageOf(error));
     } finally {
       setBusy(false);
     }
@@ -114,7 +114,7 @@ export function AssignDialog({ target, onClose, onDone }: { target: ForPerson | 
       label="Starts on"
       required
       error={errors.effectiveFrom}
-      hint={<span className="field-hint">{forPerson ? (target.hasSchedule ? 'A change starts tomorrow at the earliest: the rules never change under a day that has begun.' : 'A first schedule can start today. Attendance counts from this day.') : 'Someone getting their first schedule can start today. For everyone else a change starts tomorrow at the earliest.'}</span>}
+      hint={<span className="field-hint">{forPerson ? (target.hasSchedule ? 'Tomorrow at the earliest.' : 'Attendance counts from this day.') : 'Today for a first schedule, otherwise tomorrow at the earliest.'}</span>}
     >
       {({ id, describedBy, invalid }) => <input id={id} className="input" type="date" min={forPerson ? earliest : today} value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} required />}
     </FormField>
@@ -162,7 +162,7 @@ export function AssignDialog({ target, onClose, onDone }: { target: ForPerson | 
               ) : schedules.loading ? (
                 <SkeletonLines lines={2} />
               ) : (
-                <FormField label="Schedule" required error={errors.scheduleId} hint={available.length === 0 ? <span className="field-hint">There are no standard schedules yet. Make one under Schedules, or set rules for this person only.</span> : undefined}>
+                <FormField label="Schedule" required error={errors.scheduleId} hint={available.length === 0 ? <span className="field-hint">No schedules yet. Add one under Schedules, or set rules for this person only.</span> : undefined}>
                   {({ id, describedBy, invalid }) => (
                     <select id={id} className="select" value={scheduleId} onChange={(e) => setScheduleId(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid}>
                       <option value="">Choose a schedule…</option>
@@ -199,7 +199,7 @@ export function AssignDialog({ target, onClose, onDone }: { target: ForPerson | 
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 14 }}>
-          <p className="muted">Each person gets their own copy of the rules as they are now. Changing the schedule later does not change anyone until it is given to them again.</p>
+          <p className="muted">Each person gets a copy of the rules as they are now.</p>
           <PeoplePicker selected={selected} onChange={setSelected} error={errors.people} detail={(p) => p.scheduleName ?? 'No schedule yet'} />
           <div className="form-grid">
             {startField}

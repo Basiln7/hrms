@@ -204,7 +204,7 @@ export function DirectCorrectionDialog({ employeeId, date, detail, onClose, onDo
       }
     >
       <p className="muted" style={{ marginBottom: 14 }}>
-        Set the day as it should be. What is recorded now stays in the day’s history, with your name and reason. Empty both times to take a mistaken punch away.
+        Set the day as it should be. The current record stays in its history. Clear both times to remove a mistaken punch.
       </p>
       <div className="form-grid">
         <FormField label="Check-in" error={errors.checkIn}>
@@ -213,7 +213,7 @@ export function DirectCorrectionDialog({ employeeId, date, detail, onClose, onDo
         <FormField label="Check-out" error={errors.checkOut}>
           {({ id, describedBy, invalid }) => <input id={id} className="input" type="datetime-local" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} />}
         </FormField>
-        <FormField label="The day counts as" error={errors.override} full hint={<span className="field-hint">{working ? 'Leave this as the hours say unless the hours do not tell the whole day.' : 'A day off is not counted as present or half-day.'}</span>}>
+        <FormField label="The day counts as" error={errors.override} full hint={<span className="field-hint">{working ? 'Leave as the hours say unless they do not tell the whole day.' : 'A day off is not counted as present or half-day.'}</span>}>
           {({ id, describedBy, invalid }) => (
             <select id={id} className="select" value={override} onChange={(e) => setOverride(e.target.value as '' | 'present' | 'half_day')} disabled={!working} aria-describedby={describedBy} aria-invalid={invalid}>
               <option value="">As the hours say</option>
@@ -232,7 +232,7 @@ export function DirectCorrectionDialog({ employeeId, date, detail, onClose, onDo
               {errors.lateExcused}
             </span>
           ) : (
-            <span className="field-hint">The day still shows as late, marked as excused. Only for a day that is a late entry.</span>
+            <span className="field-hint">The day stays late, marked as excused.</span>
           )}
         </div>
         <FormField label="Reason" required error={errors.reason} full hint={<span className="field-hint">Kept with the change, and shown to the person.</span>}>
@@ -292,7 +292,7 @@ export function NoteDialog({ employeeId, date, current, onClose, onDone }: { emp
         </>
       }
     >
-      <FormField label="Note" error={error} hint={<span className="field-hint">Shown to the person and their managers on this day. It changes nothing about how the day counts.</span>}>
+      <FormField label="Note" error={error} hint={<span className="field-hint">Shown to the person and their managers. It does not change the day.</span>}>
         {({ id, describedBy, invalid }) => <textarea id={id} className="textarea" value={text} onChange={(e) => setText(e.target.value)} maxLength={DAY_NOTE_MAX} aria-describedby={describedBy} aria-invalid={invalid} />}
       </FormField>
     </Modal>

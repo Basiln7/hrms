@@ -88,7 +88,7 @@ function MySchedule() {
           <RulesSummary rules={data.current.rules} />
         </>
       ) : (
-        <p className="muted">{data.planned.length > 0 ? 'Your schedule has not started yet.' : 'You have not been given a schedule yet. HR sets it.'}</p>
+        <p className="muted">{data.planned.length > 0 ? 'Your schedule has not started yet.' : 'No schedule yet. HR sets it.'}</p>
       )}
       {data.planned.map((p) => (
         <div className="planned" key={p.id}>
@@ -114,7 +114,7 @@ export default function Profile() {
       <div className="page-head">
         <div>
           <h1>My profile</h1>
-          <p>Your details as HR holds them, your password, and how the app looks on this device.</p>
+          <p>Your details, password and theme.</p>
         </div>
       </div>
 
@@ -149,7 +149,7 @@ export default function Profile() {
               <Fact label="What this role can do" value={ROLE_INFO[employee.role].summary} />
             </dl>
             <p className="note" style={{ marginTop: 16 }}>
-              Your name, email, role, department and manager are kept by HR. If one of them is wrong, ask HR to correct it.
+              These details are kept by HR. Ask HR to correct anything wrong.
             </p>
           </section>
 
@@ -162,7 +162,7 @@ export default function Profile() {
                 <h2 className="card-title" id="profile-phone">
                   Contact number
                 </h2>
-                <p className="card-sub">The one detail you keep up to date yourself.</p>
+                <p className="card-sub">You keep this up to date.</p>
               </div>
             </div>
             <PhoneForm />
@@ -177,7 +177,7 @@ export default function Profile() {
                 <h2 className="card-title" id="profile-schedule">
                   Work schedule
                 </h2>
-                <p className="card-sub">The rules your attendance is judged by. HR sets them.</p>
+                <p className="card-sub">Set by HR.</p>
               </div>
             </div>
             <MySchedule />
@@ -194,7 +194,7 @@ export default function Profile() {
                 <h2 className="card-title" id="profile-password">
                   Password
                 </h2>
-                <p className="card-sub">Changing it signs you out on your other devices.</p>
+                <p className="card-sub">Changing it signs you out elsewhere.</p>
               </div>
             </div>
             <PasswordForm currentLabel="Current password" submitLabel="Change password" onChanged={() => toast('Your password is changed.')} />

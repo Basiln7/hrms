@@ -96,8 +96,8 @@ export default function HolidayCalendar() {
         <div>
           <h1>{data.name}</h1>
           <p>
-            {data.peopleCount === 0 ? 'Nobody is on it today.' : `${count(data.peopleCount, 'person is', 'people are')} on it today.`}
-            {data.isDefault ? ' It is the default: people getting their first schedule are put on it.' : ''}
+            {data.peopleCount === 0 ? 'Nobody on it.' : `${count(data.peopleCount, 'person', 'people')} on it.`}
+            {data.isDefault ? ' Default for new people.' : ''}
           </p>
         </div>
         <div className="head-actions">
@@ -136,7 +136,7 @@ export default function HolidayCalendar() {
               <h2 className="card-title" id="calendar-holidays">
                 Holidays in {shown}
               </h2>
-              <p className="card-sub">{data.years.length === 0 ? 'None in any year yet.' : `This calendar has holidays in ${data.years.join(', ')}.`}</p>
+              <p className="card-sub">{data.years.length === 0 ? 'None in any year yet.' : `Holidays in ${data.years.join(', ')}.`}</p>
             </div>
             <div className="stepper" role="group" aria-label="Year">
               <button type="button" className="icon-btn sm" aria-label={`Show ${shown - 1}`} disabled={shown <= HOLIDAY_YEAR_MIN} onClick={() => setYear(shown - 1)}>
@@ -153,7 +153,7 @@ export default function HolidayCalendar() {
             <Empty
               icon={<CalendarPlus size={30} />}
               title={`No holidays in ${shown}`}
-              body={data.years.includes(shown - 1) ? `Add them one by one, or go back to ${shown - 1} and copy that year here to review.` : 'Add the public holidays, the company’s own days off, and any weekly off that is to be worked.'}
+              body={data.years.includes(shown - 1) ? `Add them, or copy them from ${shown - 1}.` : 'Add public holidays and company days off.'}
               action={
                 <button type="button" className="btn" onClick={() => setDialog('add')}>
                   Add holiday
@@ -222,7 +222,7 @@ export default function HolidayCalendar() {
             </div>
           </div>
           {data.people.length === 0 ? (
-            <p className="muted">Nobody yet. “Give to people” puts them on it from a date.</p>
+            <p className="muted">Nobody yet. Use “Give to people”.</p>
           ) : (
             <ul className="people-list">
               {data.people.map((p) => (
@@ -285,7 +285,7 @@ export default function HolidayCalendar() {
       {dialog === 'copy' && (
         <Confirm
           title={`Copy ${shown} to ${shown + 1}?`}
-          body={`Each of the ${count(data.holidays.length, 'holiday', 'holidays')} is copied to the same date in ${shown + 1}, for you to review. Dates that already have a holiday, or that have already begun, are left out and listed.`}
+          body={`Each of the ${count(data.holidays.length, 'holiday', 'holidays')} is copied to the same date in ${shown + 1}. Dates already taken or past are skipped and listed.`}
           confirmLabel={`Copy to ${shown + 1}`}
           onConfirm={() => void copyYear()}
           onClose={() => setDialog(null)}
@@ -294,7 +294,7 @@ export default function HolidayCalendar() {
       {dialog === 'delete' && (
         <Confirm
           title={`Delete “${data.name}”?`}
-          body="The calendar and its holidays are deleted for good. It can only be deleted if nobody was ever on it; otherwise people's past days would lose their holidays."
+          body="The calendar and its holidays are deleted for good. Only possible if nobody was ever on it."
           confirmLabel="Delete calendar"
           onConfirm={() => void remove()}
           onClose={() => setDialog(null)}

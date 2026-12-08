@@ -12,14 +12,14 @@ export function RecentDays({ days, timeZone }: { days: DayResult[]; timeZone: st
           <h2 className="card-title" id="home-recent">
             Recent days
           </h2>
-          <p className="card-sub">The last {RECENT_DAYS} days before today</p>
+          <p className="card-sub">Last {RECENT_DAYS} days</p>
         </div>
         <Link className="link" to="/attendance">
           All days <ArrowRight size={15} />
         </Link>
       </div>
 
-      {days.length === 0 ? <p className="muted">No earlier days yet. They appear here from your first day on a work schedule.</p> : <DayRows days={days} timeZone={timeZone} />}
+      {days.length === 0 ? <p className="muted">No earlier days yet.</p> : <DayRows days={days} timeZone={timeZone} />}
     </section>
   );
 }

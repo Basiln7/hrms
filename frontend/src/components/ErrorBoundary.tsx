@@ -38,12 +38,12 @@ export class ErrorBoundary extends Component<Props, State> {
         <h1>{loadFailure ? 'This page could not be loaded' : 'Something went wrong on this page'}</h1>
         <p>
           {loadFailure
-            ? 'Check your connection and reload. If a new version of Delta HRMS was just released, reloading picks it up.'
-            : 'Your saved work is safe. Reload the page, or go back to Home.'}
+            ? 'Check your connection and reload.'
+            : 'Your saved work is safe. Reload, or go to the dashboard.'}
         </p>
         <div className="form-actions">
           <a className="btn ghost" href="/">
-            Go to Home
+            Go to dashboard
           </a>
           <button type="button" className="btn" onClick={() => window.location.reload()}>
             Reload

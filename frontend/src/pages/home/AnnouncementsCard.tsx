@@ -17,7 +17,7 @@ export function AnnouncementsCard({ announcements, timeZone, onRead }: { announc
           <h2 className="card-title" id="home-announcements">
             Announcements
           </h2>
-          <p className="card-sub">{announcements.unread === 0 ? 'You have read them all' : `${announcements.unread} new for you`}</p>
+          <p className="card-sub">{announcements.unread === 0 ? 'All read' : `${announcements.unread} new`}</p>
         </div>
         <Link className="link" to="/announcements">
           {more > 0 ? `All ${announcements.total}` : 'All announcements'} <ArrowRight size={15} />

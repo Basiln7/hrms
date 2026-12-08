@@ -48,7 +48,7 @@ export default function ScheduleEdit() {
     // The same check the server makes, so every problem shows at once, beside its field.
     const problems = validateRules(tidy);
     setErrors(problems);
-    setFailure(Object.keys(problems).length > 0 ? 'Some of the rules need another look. Each one is marked.' : null);
+    setFailure(Object.keys(problems).length > 0 ? 'Check the marked rules.' : null);
     if (Object.keys(problems).length > 0) return;
 
     setBusy(true);
@@ -60,7 +60,7 @@ export default function ScheduleEdit() {
     } catch (error) {
       const fields = fromApi(fieldsOf(error));
       setErrors(fields);
-      setFailure(Object.keys(fields).length > 0 ? 'Some of the rules need another look. Each one is marked.' : messageOf(error));
+      setFailure(Object.keys(fields).length > 0 ? 'Check the marked rules.' : messageOf(error));
     } finally {
       setBusy(false);
     }
@@ -89,7 +89,7 @@ export default function ScheduleEdit() {
       <div className="page-head">
         <div>
           <h1>{id ? (source.data?.name ?? 'Schedule') : copyOf ? 'Copy a schedule' : 'New schedule'}</h1>
-          <p>{id ? 'Changing this changes nobody by itself. The people on it keep their copy until you give them the new rules from a date.' : 'Set when people work and how their day is judged. You give it to people afterwards.'}</p>
+          <p>{id ? 'People on it keep their copy until you give them the new rules.' : 'Set the hours and rules, then give it to people.'}</p>
         </div>
       </div>
 
@@ -130,7 +130,7 @@ export default function ScheduleEdit() {
                   <h2 className="card-title" id="plain-words">
                     In plain words
                   </h2>
-                  <p className="card-sub">What these rules mean for someone on this schedule.</p>
+                  <p className="card-sub">What these rules mean.</p>
                 </div>
               </div>
               <RulesSummary rules={rules} />
@@ -143,7 +143,7 @@ export default function ScheduleEdit() {
                     <h2 className="card-title" id="on-it">
                       On it today
                     </h2>
-                    <p className="card-sub">{people.length === 0 ? 'Nobody yet.' : `${people.length} ${people.length === 1 ? 'person' : 'people'}, each with their own copy.`}</p>
+                    <p className="card-sub">{people.length === 0 ? 'Nobody yet.' : `${people.length} ${people.length === 1 ? 'person' : 'people'}.`}</p>
                   </div>
                 </div>
                 {people.length > 0 && (
@@ -184,7 +184,7 @@ export default function ScheduleEdit() {
           }
         >
           <p className="muted">
-            {people.length} {people.length === 1 ? 'person is' : 'people are'} on <b>{offer.name}</b>. They are still on the rules as they were: nobody’s schedule changed when you saved. You can give them the new rules from a date you choose, tomorrow at the earliest. Their days up to then stay as they were.
+            {people.length} {people.length === 1 ? 'person is' : 'people are'} on <b>{offer.name}</b>. They keep the old rules until you give them the new ones, from tomorrow at the earliest.
           </p>
         </Modal>
       )}

@@ -1,0 +1,44 @@
+/* ---------- Motion ----------
+   One idea, used everywhere: a page arrives from just below, its blocks one after another,
+   and then holds still. Nothing moves again unless the reader moves it.
+   Anyone who has asked their device for less motion gets none of it (responsive.css).
+
+   The entrance fills backwards only. An animation that goes on filling forwards keeps its
+   block lifted onto a layer of its own for good, and a dialog opened from inside that block
+   would then be placed against the block instead of the window. */
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* The blocks of a page, in the order they are read. A dialog is not one of them: it has its own entrance. */
+.page > *:not(.scrim),
+.home > .hero,
+.home-side > *,
+.home-main > * {
+  animation: arrive 0.5s var(--ease) backwards;
+  animation-delay: calc(var(--n, 0) * 55ms);
+}
+
+/* The dashboard is one block of the page with blocks of its own: those are what arrive. */
+.page > .home {
+  animation: none;
+}
+
+.page > *:nth-child(2) { --n: 1; }
+.page > *:nth-child(3) { --n: 2; }
+.page > *:nth-child(4) { --n: 3; }
+.page > *:nth-child(5) { --n: 4; }
+.page > *:nth-child(n + 6) { --n: 5; }
+
+.home-side > *:nth-child(1) { --n: 1; }
+.home-side > *:nth-child(2) { --n: 3; }
+.home-side > *:nth-child(n + 3) { --n: 5; }
+
+.home-main > *:nth-child(1) { --n: 2; }
+.home-main > *:nth-child(2) { --n: 3; }
+.home-main > *:nth-child(3) { --n: 4; }
+.home-main > *:nth-child(n + 4) { --n: 5; }

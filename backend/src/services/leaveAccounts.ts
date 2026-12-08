@@ -44,7 +44,11 @@ import { loadCompany } from './settings';
  * instant cannot both pass a check that only one of them should.
  */
 
-export const toPolicy = ({ nameKey: _key, ...doc }: LeavePolicyDoc): LeavePolicy => fromDoc<LeavePolicy>(doc);
+/** A stored policy. One saved before a kind of leave could be given month by month gave everything at the start of the year. */
+export const toPolicy = ({ nameKey: _key, ...doc }: LeavePolicyDoc): LeavePolicy => {
+  const policy = fromDoc<LeavePolicy>(doc);
+  return { ...policy, entries: policy.entries.map((entry) => ({ ...entry, accrual: entry.accrual ?? 'yearly' })) };
+};
 
 /** Everything needed to read or change one person's leave accounts, fetched at one moment. */
 export interface Holder {

@@ -6,7 +6,8 @@ services:
     image: mongo:8
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      # Reachable from this machine only: this MongoDB asks for no password.
+      - "127.0.0.1:27017:27017"
     volumes:
       - hrms-mongo-data:/data/db
 

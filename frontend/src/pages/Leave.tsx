@@ -28,7 +28,7 @@ export default function Leave() {
       <div className="page-head">
         <div>
           <h1>Leave</h1>
-          <p>{a?.policy ? `Your leave policy is “${a.policy.name}”. Requests are approved by ${approverInWords(a.policy.approver, 'your')}.` : 'What is left of each kind of leave, and your requests.'}</p>
+          <p>{a?.policy ? `${a.policy.name} · approved by ${approverInWords(a.policy.approver, 'your')}` : 'Your balances and requests.'}</p>
         </div>
         <div className="head-actions">
           {a && a.years.length > 1 && (
@@ -59,12 +59,12 @@ export default function Leave() {
                 </h2>
                 <p className="card-sub">
                   {dayDate(a.range.from)} to {dayDate(a.range.to)}
-                  {a.leaveYear > a.currentYear ? ' · not started yet: what is carried forward from this year is added on its first day' : ''}
+                  {a.leaveYear > a.currentYear ? ' · not started yet' : ''}
                 </p>
               </div>
             </div>
             {a.rows.length === 0 ? (
-              <Empty icon={<TreePalm size={30} />} title={a.policy ? 'Nothing has been granted for this leave year' : 'You are not on a leave policy yet'} body={a.policy ? 'Ask HR if that is not what you expect.' : 'HR puts each person on a leave policy. Until then no leave is granted and none can be asked for.'} />
+              <Empty icon={<TreePalm size={30} />} title={a.policy ? 'Nothing has been granted for this leave year' : 'You are not on a leave policy yet'} body={a.policy ? 'Ask HR if that is not what you expect.' : 'Ask HR to put you on a leave policy.'} />
             ) : (
               <BalanceCards rows={a.rows} />
             )}
@@ -78,10 +78,10 @@ export default function Leave() {
             <h2 className="card-title" id="leave-requests">
               My requests
             </h2>
-            <p className="card-sub">Newest first. A request can be cancelled while it waits, and after approval until its first day.</p>
+            <p className="card-sub">Newest first.</p>
           </div>
         </div>
-        <LeaveRequestList key={listVersion} query="?view=mine" own timeZone={company.timeZone} onChanged={account.reload} empty={{ title: 'No leave asked for yet', body: canAsk ? 'Use “Request leave” to ask for your first days off.' : 'Your requests will be listed here.' }} />
+        <LeaveRequestList key={listVersion} query="?view=mine" own timeZone={company.timeZone} onChanged={account.reload} empty={{ title: 'No leave asked for yet', body: canAsk ? 'Use “Request leave” to ask for time off.' : 'Your requests will be listed here.' }} />
       </section>
 
       {a && a.entries.length > 0 && (
@@ -91,7 +91,7 @@ export default function Leave() {
               <h2 className="card-title" id="leave-account">
                 What was added to your account
               </h2>
-              <p className="card-sub">The year’s allowance, what was carried forward, and any adjustment HR made, with its reason.</p>
+              <p className="card-sub">Allowances, carry-forward and adjustments.</p>
             </div>
           </div>
           <EntriesTable entries={a.entries} timeZone={company.timeZone} />

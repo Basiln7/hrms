@@ -39,7 +39,7 @@ export default function HolidayCalendars() {
       <div className="page-head">
         <div>
           <h1>Holiday calendars</h1>
-          <p>Each calendar is a set of holidays. A person is on one from a date, and their days before that date keep the calendar they had then.</p>
+          <p>Sets of holidays, given to people from a date.</p>
         </div>
         <div className="head-actions">
           <button type="button" className="btn" onClick={() => setNaming({})}>
@@ -65,7 +65,7 @@ export default function HolidayCalendars() {
           <Empty
             icon={<CalendarRange size={30} />}
             title="No holiday calendars yet"
-            body="Without one, no day is a holiday for anybody: a public holiday nobody works would read as an absence. Make a calendar, add its holidays, then give it to people."
+            body="Without a calendar, a public holiday reads as an absence. Create one, add holidays, then give it to people."
             action={
               <button type="button" className="btn" onClick={() => setNaming({})}>
                 New calendar
@@ -79,7 +79,7 @@ export default function HolidayCalendars() {
             <p className="note warn" style={{ marginTop: 0, marginBottom: 18 }}>
               <TriangleAlert size={16} aria-hidden="true" />
               <span>
-                {count(data.withoutCalendar, 'person with a work schedule is', 'people with a work schedule are')} on no holiday calendar, so no day is a holiday for them. Use “Give to people” on the calendar they should be on.
+                {count(data.withoutCalendar, 'person with a work schedule is', 'people with a work schedule are')} on no holiday calendar. Use “Give to people” on the right one.
               </span>
             </p>
           )}
@@ -100,8 +100,7 @@ export default function HolidayCalendars() {
                   )}
                 </div>
                 <p className="muted">
-                  {c.peopleCount === 0 ? 'Nobody is on it today.' : `${count(c.peopleCount, 'person is', 'people are')} on it today.`}
-                  {c.isDefault ? ' People getting their first schedule are put on it.' : ''}
+                  {c.peopleCount === 0 ? 'Nobody on it.' : `${count(c.peopleCount, 'person', 'people')} on it.`}
                 </p>
                 <div className="actions">
                   <Link className="btn ghost sm" to={`/holiday-calendars/${c.id}`}>
@@ -142,7 +141,7 @@ export default function HolidayCalendars() {
       {deleting && (
         <Confirm
           title={`Delete “${deleting.name}”?`}
-          body={`The calendar and its holidays are deleted for good. It can only be deleted if nobody was ever on it; otherwise people's past days would lose their holidays.`}
+          body={`The calendar and its holidays are deleted for good. Only possible if nobody was ever on it.`}
           confirmLabel="Delete calendar"
           onConfirm={() => void act(deleting, () => api.delete(`/holiday-calendars/${deleting.id}`), `${deleting.name} is deleted.`)}
           onClose={() => setDeleting(null)}

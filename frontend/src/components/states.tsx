@@ -77,13 +77,13 @@ export function TemporaryPasswordDialog({ title, name, email, password, onClose 
       }
     >
       <p className="muted" style={{ marginBottom: 14 }}>
-        Give this temporary password to {name}. They sign in with <b>{email}</b> and are asked to choose their own before anything else.
+        Give this temporary password to {name}. They sign in with <b>{email}</b> and then choose their own.
       </p>
       <code className="secret" aria-label="Temporary password">
         {password}
       </code>
       <p className="note" style={{ marginTop: 14 }}>
-        It is shown only this once and cannot be looked up later. If it is lost, give them a new one with “Reset password”.
+        Shown only once. If it is lost, use “Reset password”.
       </p>
     </Modal>
   );

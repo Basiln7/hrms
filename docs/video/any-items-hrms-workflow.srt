@@ -1,0 +1,227 @@
+1
+00:00:00,450 --> 00:00:12,429
+Welcome to Any Items HRMS. In a few minutes you will see everything each of the four roles can do, Employee, Manager, HR and Admin, through one week at work.
+
+2
+00:00:13,679 --> 00:00:29,488
+Everyone is an employee for themselves. A Manager also looks after a team. HR runs the system for the whole company. And the Admin, the highest role, can do everything HR can, plus settings and the audit log.
+
+3
+00:00:30,738 --> 00:00:43,756
+Here is our story. Arjun, a sales executive, has bought an online course, and its exam is on Friday. Let us follow his week, and everyone who touches his requests.
+
+4
+00:00:45,006 --> 00:00:48,961
+Part one. The employee: Arjun.
+
+5
+00:00:50,111 --> 00:01:01,180
+Monday morning. Arjun signs in with his work email and password. On his first day, HR gave him a temporary password, and he chose his own.
+
+6
+00:01:02,430 --> 00:01:10,479
+His dashboard shows today. The fingerprint button means he has not checked in yet. He taps it to check in.
+
+7
+00:01:11,729 --> 00:01:23,443
+Checked in at 9:04, inside the ten minutes of grace, so he is on time. The lock means check-out opens only after half a day, four hours, is worked.
+
+8
+00:01:24,693 --> 00:01:34,927
+Further down, the dashboard keeps the rest in view: his month so far, counted day by day, and the company’s announcements, the newest first.
+
+9
+00:01:36,177 --> 00:01:44,861
+Below them, his last few days with their times, and the next holidays on his calendar. His leave balances come last.
+
+10
+00:01:46,111 --> 00:01:58,010
+Under My profile he sees his details, kept by HR, and the work schedule he is judged by. He keeps his own phone number up to date, and can change his password here.
+
+11
+00:01:59,260 --> 00:02:10,689
+Under Appearance he can pick Light, Dark, or the same as his device. The choice is remembered on this computer. He tries Dark, then goes back to Light.
+
+12
+00:02:11,939 --> 00:02:22,572
+At 6:12 in the evening the lock has become a power button, and he taps it to check out. The time always comes from the server, never from his phone or computer.
+
+13
+00:02:23,822 --> 00:02:35,651
+Tuesday. He checks in at 9:20, after the grace time, so the day is marked late. In the evening he leaves for his course class, and forgets to check out.
+
+14
+00:02:36,901 --> 00:02:49,000
+Wednesday morning. He checks in as usual. On his attendance calendar, Tuesday reads Unresolved: checked in, but never checked out. He opens the day.
+
+15
+00:02:50,250 --> 00:03:02,099
+He asks for a correction, also called regularisation: a missing check-out, at 6:05 in the evening, with a reason. Corrections can go up to seven days back.
+
+16
+00:03:03,349 --> 00:03:13,823
+The request now waits for his manager, Fatima. He follows it under Correction requests, below his calendar, and can cancel it while it waits.
+
+17
+00:03:15,073 --> 00:03:22,872
+Next, the exam. On the Leave page he requests one day of casual leave for Friday, and says why.
+
+18
+00:03:24,122 --> 00:03:33,951
+His casual leave now shows eleven days available, and one waiting for approval. The day is taken once approved, and given back if it is rejected.
+
+19
+00:03:35,201 --> 00:03:39,071
+Part two. The manager: Fatima.
+
+20
+00:03:40,221 --> 00:03:50,745
+Fatima is Arjun’s manager. The number beside Approvals counts the requests waiting for her, from everyone in her team. Arjun’s two are among them.
+
+21
+00:03:51,995 --> 00:04:02,719
+For the correction she sees Tuesday as it is, and as it would read afterwards. She approves it. A rejection needs a reason, which Arjun would see.
+
+22
+00:04:03,969 --> 00:04:16,262
+Then the Leave tab: Arjun’s request, with his balance before and after. She approves it too. Managers decide for their own team only, and never their own requests.
+
+23
+00:04:17,512 --> 00:04:25,042
+Under My team she sees everyone who reports to her, with their department and schedule. She opens Arjun.
+
+24
+00:04:26,292 --> 00:04:34,921
+Arjun’s page shows his details, his work schedule and its rules, and his leave. Attendance calendar opens his month.
+
+25
+00:04:36,171 --> 00:04:48,500
+His month, as Fatima sees it: Tuesday now counts as present, and Friday is leave. Any day opens with its full story: times, requests and who changed what.
+
+26
+00:04:49,750 --> 00:05:00,134
+Team overview shows her team’s day at a glance: who is in, late, on leave, or not in yet. Clicking a number lists the people behind it.
+
+27
+00:05:01,384 --> 00:05:13,337
+Attendance records lists every day of her team, filtered by dates, person, or how the day reads, and downloads as a CSV file. Her Reports cover her team the same way.
+
+28
+00:05:14,587 --> 00:05:18,432
+Part three. HR: Rahul.
+
+29
+00:05:19,582 --> 00:05:33,441
+Rahul works in HR. Under Employees he sees everyone in the company, searches and filters them, and keeps the departments. A new salesperson starts today, so he clicks Add employee.
+
+30
+00:05:34,691 --> 00:05:45,819
+He gives the name, work email and designation, then the role, department and manager: Nikhil will report to Fatima. And the work schedule, from today.
+
+31
+00:05:47,069 --> 00:05:58,248
+Nikhil is added, with an employee code and a temporary password, shown only this once. Rahul copies it and gives it to Nikhil. We have hidden it here.
+
+32
+00:05:59,498 --> 00:06:11,982
+Nikhil’s page is where HR changes his details, resets a lost password, or deactivates someone who leaves. It also holds his schedule, holiday calendar and leave policy.
+
+33
+00:06:13,232 --> 00:06:24,181
+Nikhil signs in with the temporary password. Before anything else, he must choose his own. Then his dashboard opens, ready for his first check-in.
+
+34
+00:06:25,431 --> 00:06:34,995
+Under Schedules Rahul keeps the working hours. Each schedule can be opened, given to people from a date, copied, or archived.
+
+35
+00:06:36,245 --> 00:06:51,074
+General 9 to 6 holds its rules: start and end, the half and full day, breaks, the late grace, when check-in opens, and how far back corrections may go. Beside them, the same in plain words.
+
+36
+00:06:52,324 --> 00:07:02,398
+Under Holiday calendars, Rahul keeps the company’s holidays. Each office can have a calendar of its own, which he gives to the people who work there.
+
+37
+00:07:03,648 --> 00:07:18,652
+To add one, he opens the calendar, clicks Add holiday, and gives the date, the kind of day and a name. Public and company holidays are days off. An optional holiday stays a working day, taken with leave.
+
+38
+00:07:19,902 --> 00:07:30,736
+Saved, the year-end day off is on the calendar of everyone given it, and leave over that date does not count it. Copy these to next year brings the whole list forward.
+
+39
+00:07:31,986 --> 00:07:43,614
+Leave setup holds the kinds of leave and the policies. In Standard leave, casual leave is twelve days a year, given month by month: one day on the first of each month.
+
+40
+00:07:44,864 --> 00:08:01,123
+To set it, he clicks Change. For casual leave: twelve days a year, given Month by month. A day not taken is not lost. It stays for the months after, so an unused January day can be taken in March.
+
+41
+00:08:02,373 --> 00:08:16,982
+The other rules sit beside it: how many unused days carry into next year, the longest run in a row, notice, how far back it may start, and days of service first. He lets three casual days carry over.
+
+42
+00:08:18,232 --> 00:08:30,031
+Saved. The policy now reads one day a month, with up to three days carried into next year. Who approves is set here too: the manager, or HR only.
+
+43
+00:08:31,281 --> 00:08:41,570
+Under Balances he can look up anyone’s leave, and adjust it with a reason. Arjun worked the Sunday stock count, so Rahul adds one day of earned leave.
+
+44
+00:08:42,820 --> 00:08:59,093
+HR can also correct a day directly, without a request. A day of Nisha’s from more than a week ago reads Unresolved, too far back for her to ask. She told HR when she left, so Rahul sets the check-out, with a reason.
+
+45
+00:09:00,343 --> 00:09:12,027
+Then an announcement for the Sales team: a title and the text, marked Important and pinned to the top, for chosen departments, Sales. Post now shows it at once.
+
+46
+00:09:13,277 --> 00:09:25,551
+It is posted for Sales. Rahul can change, unpin or delete it later. And like an Admin, HR can decide anyone’s request, not just one team’s.
+
+47
+00:09:26,801 --> 00:09:32,800
+Reports cover the whole company, and download as CSV files for payroll or review.
+
+48
+00:09:34,050 --> 00:09:37,890
+Part four. The Admin: Anita.
+
+49
+00:09:39,040 --> 00:09:52,679
+Anita is the Admin, the highest role. She can do everything HR can, plus the company settings: its name, the time zone, the first day of the week, and the month the leave year starts.
+
+50
+00:09:53,929 --> 00:10:06,627
+Only an Admin gives the HR and Admin roles. Joseph, the accountant, will help with payroll, so Anita opens his page, clicks Change details, and makes him HR.
+
+51
+00:10:07,877 --> 00:10:20,411
+And only an Admin reads the audit log: every HR and admin action, who did it, and when. Filtered to Fatima, here are her approvals, today’s two for Arjun at the top.
+
+52
+00:10:21,661 --> 00:10:23,591
+And back to Arjun.
+
+53
+00:10:24,741 --> 00:10:31,015
+Tuesday now counts as present, laid over what he punched, and Friday is approved leave.
+
+54
+00:10:32,265 --> 00:10:44,794
+His leave account shows a day of casual leave added on the first of every month. The days he did not take are still his: eleven are left after Friday. And the earned day from Rahul is there too.
+
+55
+00:10:46,044 --> 00:10:50,823
+The year-end day off that Rahul added is already on his list of holidays.
+
+56
+00:10:52,073 --> 00:11:05,187
+And the bell counts the announcements he has not read. Rahul’s note for Sales is at the top, marked important and pinned. Opening it marks it read. Good luck with the exam, Arjun.
+
+57
+00:11:06,437 --> 00:11:24,870
+To sum up. Employees check in and ask. Managers approve and follow their team. HR runs people, schedules, holidays, leave and announcements, and can decide anything. And the Admin holds the settings, the roles and the audit log.

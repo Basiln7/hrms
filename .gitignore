@@ -1,7 +1,11 @@
 node_modules
 dist
+# Settings files hold secrets. Only the examples, which hold none, are kept.
 .env
 .env.*
 !.env.example
+!.env.*.example
 *.local
 .vite
+# TypeScript build caches.
+*.tsbuildinfo

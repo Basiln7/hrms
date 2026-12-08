@@ -6,30 +6,58 @@
 
 .overview-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 10px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 .tile-btn {
   display: grid;
-  gap: 2px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 13px 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
   transition:
     border-color 0.15s var(--ease),
-    background 0.15s var(--ease);
+    background 0.15s var(--ease),
+    box-shadow 0.2s var(--ease),
+    transform 0.2s var(--ease);
 }
 
 .tile-btn:hover {
-  background: var(--surface-hover);
+  border-color: var(--line-strong);
+  box-shadow: var(--lift-shadow);
+  transform: translateY(-1px);
+}
+
+/* The icon stands to the left of the number and its label. */
+.tile-btn-icon {
+  grid-row: span 2;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: color-mix(in srgb, var(--tone) 82%, var(--text));
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.tile-btn:not([data-main]) .tile-btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
 }
 
 .tile-btn:focus-visible {
@@ -56,13 +84,19 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-2);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* The one whose list is shown: marked by its border and fill, and said by aria-pressed. */
 .tile-btn[aria-pressed='true'] {
   border-color: var(--accent-text);
   background: color-mix(in srgb, var(--accent-text) 10%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-text) 14%, transparent);
+}
+
+.tile-btn[aria-pressed='true'] .tile-btn-icon {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .tile-btn[aria-pressed='true'] > span {
@@ -142,8 +176,10 @@
 }
 
 @media (max-width: 640px) {
+  /* Two across on a phone: with its icon a tile needs the room, or its label breaks mid-word. */
   .overview-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   .tile-btn[data-main] > b {
     font-size: 24px;

@@ -26,9 +26,9 @@ export function toneFor(name: string) {
   return TONES[h % TONES.length]!;
 }
 
-/** "Monday, 23 November 2026" */
-export const longDate = (moment: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(moment);
+/** "Mon, 23 Nov 2026": today, with its weekday, short enough for one line on a phone. */
+export const weekdayDate = (moment: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(moment);
 
 /** "13:05" */
 export const clockTime = (moment: Date, timeZone: string) => new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(moment);
@@ -56,19 +56,18 @@ export const shortDay = (date: string) => {
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(Date.UTC(year, month - 1, day))).replace(',', '');
 };
 
+/** "Nov 2026", for the month a calendar day ('YYYY-MM-DD') is in. */
+export const shortMonth = (date: string) => {
+  const [year, month] = date.split('-').map(Number);
+  if (!year || !month) return date;
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' }).format(new Date(Date.UTC(year, month - 1, 1)));
+};
+
 /** "5:07:09": hours, minutes and seconds for a running timer. */
 export const stopwatch = (minutes: number, seconds: number) => `${Math.floor(minutes / 60)}:${String(Math.floor(minutes % 60)).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
 /** A number of days as people write it: 3, 1.5. */
 export const dayCount = (days: number) => String(Math.round(days * 10) / 10);
-
-/** A greeting for an hour of the day (0 to 23) in the reader's working time zone. */
-export function greeting(hour: number) {
-  if (hour < 5) return 'Working late';
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
 
 export const monthName = (month: number) => MONTH_NAMES[month - 1] ?? '';
 

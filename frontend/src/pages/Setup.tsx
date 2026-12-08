@@ -37,7 +37,7 @@ export default function Setup() {
     if (busy || !meta) return;
     const problems: Record<string, string> = {};
     if (form.companyName.trim().length < 2) problems.companyName = 'Please enter the company name.';
-    if (!isTimeZone(form.timeZone.trim())) problems.timeZone = 'Choose a time zone from the list, for example Asia/Kolkata.';
+    if (!isTimeZone(form.timeZone.trim())) problems.timeZone = 'Choose a time zone from the list.';
     if (form.name.trim().length < 2) problems.name = 'Please enter your name.';
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = 'Please enter a valid email address.';
     if (form.password.length < PASSWORD_MIN) problems.password = `Use at least ${PASSWORD_MIN} characters.`;
@@ -70,7 +70,7 @@ export default function Setup() {
 
         {unreachable && (
           <div className="form-error" role="alert">
-            The server cannot be reached right now. Check that it is running and reload this page.
+            The server cannot be reached. Check that it is running and reload.
           </div>
         )}
 
@@ -83,7 +83,7 @@ export default function Setup() {
 
         {meta?.setupAvailable && (
           <>
-            <p>Nobody exists in this HRMS yet. Name the company and create its first Admin. This can be done only once.</p>
+            <p>Name the company and create its first Admin. This can be done only once.</p>
             <form className="auth-form" onSubmit={submit} noValidate>
               <div className="auth-section">The company</div>
               <FormField label="Company name" required error={errors.companyName}>
@@ -113,7 +113,7 @@ export default function Setup() {
               {meta.setupCodeRequired && (
                 <>
                   <div className="auth-section">Setup code</div>
-                  <FormField label="Setup code" required error={errors.setupCode} hint={<span className="field-hint">The value of SETUP_CODE in the server’s settings. It proves you run this server.</span>}>
+                  <FormField label="Setup code" required error={errors.setupCode} hint={<span className="field-hint">SETUP_CODE from the server’s settings.</span>}>
                     {({ id, describedBy, invalid }) => (
                       <input id={id} className="input" value={form.setupCode} onChange={(e) => set('setupCode')(e.target.value)} aria-describedby={describedBy} aria-invalid={invalid} autoComplete="off" spellCheck={false} />
                     )}

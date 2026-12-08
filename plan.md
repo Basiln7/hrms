@@ -346,6 +346,14 @@ hrms/
 | D93 | The shell has a "Skip to the page" link as its first stop. On a phone the closed menu is hidden from the keyboard and from screen readers, and the open one takes the keyboard, keeps it and gives it back. Tabs are one component: the arrow keys, Home and End move between them and each is linked to what it shows. Every screen has one main heading (changed in Phase 10, from the browser pass) | Found by using the app with the keyboard alone: sixteen menu links before every page, a hidden menu that still took the Tab key, and tabs that were announced as tabs and did not behave as them | |
 | D94 | An index for a list ends with the order the list is shown in, so a page is read from the index and the rest is not touched. The audit log's "who did it" choices are read as the distinct values of an index, and its "part of the HRMS" filter is asked as ranges of action names (changed in Phase 10, from the scale check) | With 20,000 lines, a page of the audit log read and sorted all of them, and its filter list alone took 0.7 s. After: 22 ms for the page | |
 | D95 | **A new look, on the owner's request and after the screen they supplied, in a palette they then named: "clean, calm, and high-trust, anchored in cool blues and slate neutrals".** One blue is the accent (what is selected, what is pressed, where you are); the surfaces and the text are slate; green, amber and red are kept for what they mean and used for nothing else; shadows and glows are slight, and a button under the pointer goes a shade deeper, not brighter. The sidebar and the top bar are one frame and the page is a rounded panel inside it. The sidebar carries the company, the menu with the current page as a filled pill, and the signed-in person at its foot; the top bar says where you are and has a bell for unread announcements. The home page is called Dashboard: a greeting banner, today as one card around a round check-in and check-out button, and the month as tiles with an icon each. One typeface (Figtree) instead of two. Both themes are kept. This replaces the Delta CRM's colours (the first half of D92) and D18's flat shell and plain sign-in card; D92's rule for words in a tone, and D93, stand (added after Phase 10, 24 Nov 2026) | Asked for by the owner, with a screen of another Delta product as the model. Only what is on the screen changed: every number, sentence, button and rule is the one it was | The screen also showed things this HRMS does not have (a search box, payroll, a wallet, surveys, a helpdesk, location on each punch). None was drawn: a control that does nothing is fake functionality (rule 10). Each would be a feature to plan, not a style |
+| D96 | **The palette is deep teal on graphite, on the owner's request to change the blue ("another better best colour", the choice left open).** This replaces the colours of D95 and nothing else in it: the layout, the one typeface, the depth tokens and the rule that tones are written as words (D92) all stand. One teal is the accent (`#0d7f76`, white on it at 4.87:1). The neutrals are a graphite with a little of the accent in it; each keeps the lightness of the slate it replaces, so every text and background pair reads as it did. Teal was chosen because it stays clear of the colours that mean something: it leans to the blue side while the green of "present" and of the check-in button leans to the yellow side, and amber and red are untouched. The tone called blue, which was a petrol close to the new accent, is now a true blue. Violet and indigo were set aside as already tried and replaced; an emerald accent as too close to "present". |
+| D97 | **A working day cannot be checked out before half of it is worked, on the owner's instruction ("they can't log out until they reach half day").** The rule is the engine's own line: a check-out is refused while it would make the day count as absent, which is exactly while the work done is less than the day's half-day minutes. Work is what the engine counts (breaks taken off), on the server's clock. With half-day leave it is the half that is not leave. A day whose length decides nothing (a weekly off, a holiday, a day of approved leave) is not held. **The server enforces it**: `POST /attendance/check-out` answers 409 with when it opens; the page only shows it, from the same shared function (`liveDay().checkOutNeeds`, `checkOutLockInWords`), so the two cannot disagree. Someone who has to leave earlier leaves the day open: it closes as a missing check-out, and the time they left is set by a correction, which an approver decides. That is the intent: leaving before half a day needs someone's yes. Corrections and HR's direct edits are not held by this rule, and days checked out early before it stay as they are. It is one rule for everyone, not a setting; making it a rule of the schedule is possible later and was not asked for. |
+| D98 | **Production runs a built server, and its settings are in a file that is not in git.** `npm run build` now also builds the API into one JavaScript file (`backend/dist/server.js`, with the shared rules built in); `npm start` runs that file on Node and the five packages under "dependencies". Before this, `npm start` ran the TypeScript through tsx, a development package: a production install without development packages could not start. The built server is production unless told otherwise, so forgetting `NODE_ENV` cannot start it with development's open defaults. It reads `backend/.env.production` when there is one, else `backend/.env`, found from where the code is and not from the folder a command was run in; real environment variables win; tests read no file. **Sessions stay as they are: there is no JWT.** The owner asked for the JWT credentials to be kept in `.env`; there are none to keep. A session is a random token whose hash is in the database, which is what lets the server end it (sign-out, password change, deactivation). A signed token would need a key to guard and could not be ended early without a list on the server, which is a session again. The secrets this app has are the database address and the setup code, and both are settings. |
+| D99 | **The HRMS wears the Any Items brand, from the owner's brand kit (v1.0.0), in place of the teal of D96.** The logo is the kit's own drawing (its React component, copied unchanged): the full logo in the sidebar and on the sign-in page, with "HRMS" beside it as the kit's small label; ink "Any" on a light page, white on a dark one, both drawn and the theme showing one, so it cannot be wrong whatever set the theme; the symbol alone in the folded sidebar, where the full logo would be under the kit's 20 px minimum. The kit's favicon and app icon replace the old ones. The colours follow the kit's rules for apps: orange marks what is selected (the menu, a pressed tile) and a few accents; the primary button is ink, not orange; text on orange is ink, never white (2.9:1); orange as words is the kit's brand-ink. Status colours are the kit's success, danger, info and warning. Bricolage Grotesque (at its optical size 96, as the kit sets headings), Geist and Geist Mono replace Figtree, installed from npm and served by the app, so nothing is fetched from Google. The page title is "Any Items HRMS" (the owner confirmed the name the same day: "Keep Any Items"). The company name, the seed's "Delta (sample)", the session cookie, the database and the packages keep their names: they are data or internals, not the brand. |
+| D100 | **The logo is the kit's v1.1.0 "Play-Tag", in place of the A-Tag of D99.** On 2 Dec 2026 the owner sent brand kit v1.1.0 ("some changes on the brand kit (Logo change)"). Only the logo changed: an orange rounded tile holding a white price tag with a play button cut into it, and "Any Items" in Montserrat Bold, drawn as shapes, not typed. The colours, fonts and every other rule are as in v1.0.0, so the tokens stay as they are (the kit's one other change, the app icon's corner radius, is not used by this app). The kit's React file, `favicon.svg`, `favicon.ico` and its 192 px web icon (as `apple-touch-icon.png`) are copied unchanged. The logo is drawn 36 px tall, not 28: the tile fills the whole height, so the name's letters are only a third of it, and the kit's minimum is now 24 px. In dark mode it is the reversed logo ("Any" white, the tile stays orange), as the kit now says for dark mode; the folded sidebar shows the tile alone, also 36 px. |
+| D101 | **A beginner's guide and a walkthrough video, made from the real app and tested as they are made.** The owner asked (7 Dec 2026) for the workflow of each role explained from the lowest to the highest, with one story, and a video of it for beginners, planned and tested first. The guide is `docs/workflow-guide.md`; the video is `docs/video/any-items-hrms-workflow.mp4` with its captions. The story uses the sample company: Arjun (Employee) checks in, forgets a check-out, asks for a correction and for a day of leave for his course exam; Fatima (Manager) approves both; Rahul (HR) and Anita (Admin) show what their roles add. The owner's example was "Rahul purchases a course"; in the sample company Rahul is HR, so the employee in the story is Arjun and the course is his. The video is made by `tools/walkthrough/`, which is not part of the HRMS and is never deployed: a recording copy of the app (the real API and built web app, test mode, its own database `delta_hrms_film`, refusing any other) whose clock can be moved as the automated tests move theirs; a Playwright run in the installed Chrome that plays the story through the real screens and checks every step before any frame is used; Windows' offline voice for the narration, so no words leave the computer; cards drawn in the brand; ffmpeg. Playwright (`playwright-core`, no browser download) is installed in that folder only. |
+| D102 | **A kind of leave can be given month by month: a twelfth of the year on the 1st of each month, kept in the balance until taken.** The owner asked (7 Dec 2026) how to set "1 casual leave every month; if he did not take it, it goes to the next month", and to build it if it did not exist. It did not: a policy gave the whole year on its first day. Each policy entry now has `accrual`, `yearly` (as before, the default, and what every policy saved earlier reads as) or `monthly`. Month by month, each month's share is owed once the month has begun (floor to half days of the year earned by that month, less what the months before gave), from the joining month; the shares add up to the year exactly. A grant names its month (`period`) so it is made once. Nothing new had to be stored per person and no timer runs: like the yearly grant (D54), a month's day is shown as soon as it is owed and written with the next change to the account. Switching: a kind given in full this year stays so until the next leave year; a kind switched back to yearly gets the rest of the year at once. A request the months so far cannot cover says so, and when more comes. The sample company's Standard leave gives casual leave this way (12 a year, 1 a month), and its one waiting sample request is one day, so the sample works in January too. The leave account dates a month's day the 1st of its month. Tests: 9 in shared, 5 through the API (`leaveMonthly.test.ts`). |
+| D103 | **The sidebar no longer shows the company (its name and time zone) under the logo.** The owner asked (8 Dec 2026) for the card to be removed from the interface, with a screenshot of it. The sidebar is now the logo, the menu, and the signed-in person at its foot; folded, the logo tile, the icons and the avatar. This changes D95's sidebar ("carries the company"); nothing else of D95 or D99 changes. The company's name is still shown to an Admin, on the Dashboard's "Company settings" card and on Settings; the time zone still shows wherever a time needs it. Nothing in the API changed. |
 
 ---
 
@@ -424,8 +432,8 @@ correctly as text). Days are `YYYY-MM-DD` strings.
 | `holiday_calendars` | A named set of holidays | `id`, `name`, `nameKey`, `createdAt` |
 | `holidays` | One holiday or special working day | `id`, `calendarId`, `date`, `name`, `type` (public, company, optional, special_working_day), `description`, `createdBy`, `createdAt`, `updatedAt` |
 | `leave_types` | A kind of leave | `id`, `name`, `nameKey`, `code`, `paid`, `allowHalfDay`, `tone`, `archived`, `createdAt`, `updatedAt` |
-| `leave_policies` | A set of leave rules | `id`, `name`, `nameKey`, `approver` (manager, hr), `entries[]`, one per kind of leave: `leaveTypeId`, `annualDays`, `prorateFirstYear`, `carryForwardMax`, `eligibleAfterDays`, `maxConsecutiveDays`, `minNoticeDays`, `backdateDays`, `allowNegative` (section 7.1); `createdAt`, `updatedAt` |
-| `leave_accounts` | One employee's leave for one leave year | `_id` = `employeeId\|leaveYear`, `employeeId`, `leaveYear`, `entries[]` (credits and debits: `kind` grant, carry_forward or adjustment, `leaveTypeId`, `days`, `note`, `by`, `byName`, `at`), `bookings[]` (one per live request: `requestId`, `leaveTypeId`, `startDate`, `endDate`, `dayPart`, `days`, `state` held or taken), `carried` (D55), `version`, `createdAt`, `updatedAt` |
+| `leave_policies` | A set of leave rules | `id`, `name`, `nameKey`, `approver` (manager, hr), `entries[]`, one per kind of leave: `leaveTypeId`, `annualDays`, `accrual` (yearly, monthly; D102), `prorateFirstYear`, `carryForwardMax`, `eligibleAfterDays`, `maxConsecutiveDays`, `minNoticeDays`, `backdateDays`, `allowNegative` (section 7.1); `createdAt`, `updatedAt` |
+| `leave_accounts` | One employee's leave for one leave year | `_id` = `employeeId\|leaveYear`, `employeeId`, `leaveYear`, `entries[]` (credits and debits: `kind` grant, carry_forward or adjustment, `leaveTypeId`, `days`, `period` (the month, for a monthly grant; D102), `note`, `by`, `byName`, `at`), `bookings[]` (one per live request: `requestId`, `leaveTypeId`, `startDate`, `endDate`, `dayPart`, `days`, `state` held or taken), `carried` (D55), `version`, `createdAt`, `updatedAt` |
 | `leave_requests` | A request for time off | `id`, `employeeId`, `leaveTypeId`, `leaveYear`, `startDate`, `endDate`, `dayPart` (full, first_half, second_half), `days`, `charged[]` (which dates were counted, as known when sent), `reason`, `approver` (D59), `status` (submitting, pending, approved, rejected, cancelled), `settled`, `submittedAt`, `decidedBy`, `decidedByName`, `decidedAt`, `decisionNote` |
 | `regularization_requests` | A request to correct a day | `id`, `employeeId`, `date`, `type` (8 kinds, section 8), `original` (a copy of the day as it was), `requested` (checkInAt, checkOutAt, status), `reason`, `status`, `settled`, `submittedAt`, `decidedBy`, `decidedAt`, `decisionNote` |
 | `announcements` | An announcement | `id`, `title`, `body` (plain text), `importance` (normal, important), `pinned`, `startsAt`, `expiresAt`, `audience` (all, or departments, or roles), `revisedAt` (when its text last changed, D70), `createdBy`, `createdByName`, `createdAt`, `updatedAt` |
@@ -807,6 +815,13 @@ One account per employee per leave year (D8) holds two lists:
   on. It is shown whenever the account is read and written with the first change to it; the
   current year's account is opened when someone is put on a policy (D54). A request made
   ahead for next year opens next year's account with its grant.
+- A kind of leave can instead be given **month by month** (D102): a twelfth of the year on the
+  1st of each month, in half days, the twelve adding up to the year exactly (12 a year is 1 a
+  month). Each month's grant is owed once that month has begun, from the month the person
+  joined, and is written the same way as the yearly grant. A day not taken stays in the
+  balance for the months after; the carry-forward still decides what goes on at the year's
+  end, and a year that is over is still owed the months it was not yet given, so that what
+  is carried from it is right.
 - The carry-forward is owed **from the first day of its year**, from what is available in
   the old year (what waiting requests hold is not carried), up to the policy's maximum. Not
   before: otherwise days carried forward in November could still be spent in December. It is
@@ -2460,3 +2475,545 @@ the ring around it is the same fraction the progress bar reads out.
 - Looked at in one browser (Chromium), as before. No screen reader.
 - The colours named in the README's "Accessibility" section are rules, not values, and still
   hold; the README was not changed.
+
+### After Phase 10: a designer's pass (24 Nov 2026)
+
+The owner asked for the interface to be taken further "like a creative and experienced senior
+UI designer": modern, classic, advanced, standard. The palette and the layout of D95 stand.
+This pass is about finish: depth, movement, and the places where the eye lands first.
+
+**What changed**
+
+- **Depth in three steps** (`tokens.css`): a card resting on the page, something lifted (a
+  menu, a tile under the pointer), something over the page (a dialog). In the light theme
+  that is shadow; in the dark one it is a hairline of light along the top edge. The page
+  panel has a faint wash of the accent from its top-left corner.
+- **Movement, once** (`motion.css`, new): a page's blocks arrive from just below, one after
+  another, and then hold still. It fills backwards only, on purpose: an animation that keeps
+  filling forwards leaves its block on a layer of its own, and a dialog opened from inside
+  that block (dialogs are not portalled) would be placed against the block, not the window.
+  Reduced-motion settings switch all of it off, as before.
+- **Tables**: the head is one band with rounded ends, rows answer the pointer, numbers line up.
+- **Dialogs**: a head, a body and a foot, each set apart, with the buttons on a band of their own.
+- **Controls**: buttons have an edge of light and go deeper when pressed; fields answer the
+  pointer and open onto the card colour when focused; badges and avatars have a hairline of
+  their tone; empty states carry their icon on a disc; scrollbars sit back.
+- **The dashboard's banner**: a fine grid for texture, and today in three chips (the schedule,
+  its hours, the state), which are the Today card's own words. Hidden on a phone, where the
+  Today card follows at once.
+- **The overview's numbers**: an icon each, and a chosen state that is unmistakable.
+- **Sign-in**, on a wide screen: two panels. On the left, what this HRMS is, in three things
+  that are true of it (the server's clock, requests that go to whoever decides them, the audit
+  log); on the right, the form. A narrow screen shows the form alone, as before. D18 turned
+  down the CRM's sign-in panel for being decoration with a drawn chart; this one draws nothing
+  and claims nothing the README does not.
+
+**What did not change**: the API, the shared rules, permissions, and every sentence the app
+already said. The banner's chips are computed by `describeToday`, the same function as the
+Today card, from the same answer.
+
+**Tested**
+
+- Type-check clean, the production build made, the suite at 610 of 610.
+- The page check by script, as Admin, 28 pages and tabs at desk width and again at phone
+  width, in both themes: contrast, names and labels, headings, sideways scrolling. Clean at
+  desk width. At phone width it led to one real flaw, found by eye: the overview's tiles went
+  three across and their labels broke in the middle of a word. They are two across there now.
+- A dialog opened after the entrance animation: it covers the whole window, sidebar included.
+- By eye, in both themes: sign-in, the dashboard, the overview, Employees, a dialog.
+
+**Not done, or not verified**
+
+- The script twice reported a page with no main heading (a person's page, then Attendance).
+  Both have one; the script had looked while the page's code was still arriving. Its wait was
+  not changed.
+- The other pages were checked by the script and not each by eye.
+- One browser (Chromium), no screen reader, as before.
+
+**The check-in button as a fingerprint** (asked for by the owner the same day, with a picture of the card)
+
+- The round button on the Today card shows a fingerprint, for checking in and for checking out.
+- Before a check-in it is **green** while checking in would be on time and **red** once it
+  would be a late entry, and it calls for attention until it is pressed: a ring goes out from
+  it, its edge brightens and dims, and a line of light passes down the print, each about once
+  in two seconds. Under the pointer or the keyboard it holds still, and with reduced motion
+  it does not move at all.
+- "Late" is not worked out on the page. It is the engine's own state for the day ("not in":
+  the start and its grace have passed), read from the same answer as the sentence under the
+  button, which already says "Checking in now is a late entry". The page asks the server
+  again every minute, so the colour turns within a minute of the grace running out.
+- After checking in the button is steady green, with the ring filling as before. A late entry
+  is then said by the "Late by…" mark on the day, not by the button.
+- Two colours were added for this button alone (`--go`, `--late`), stronger than the green
+  and red used for words. The headline under the button takes the same red when late.
+- Found on the way and fixed: with reduced motion, an animation that repeats was shortened
+  but still repeated. It now runs once.
+
+Checked on screen: late and not checked in (red, as the sample HR user at 13:20), the green
+form of the same state (forced in the page for the picture; nobody in the sample was still
+on time at that hour), and working (steady green, as the sample employee left checked in
+earlier). Type-check clean, the build made, the suite at 610 of 610.
+
+Not verified: a real on-time check-in in the morning, and the moment the colour turns from
+green to red as the grace runs out.
+
+A button that keeps moving until it is pressed is what was asked for. Strictly, the guideline
+on moving content asks for a way to stop anything that moves for more than five seconds;
+here it stops under the pointer or the keyboard and for anyone who asks for less motion.
+
+**The dashboard's month in four tiles** (asked for by the owner the same day, with a picture of the block)
+
+- "This month" on the dashboard shows four numbers in one row: **Present, Late, Half-days,
+  Working hours**. Leave and Absent are no longer on the dashboard; the line under the tiles
+  says they are on the calendar, and the Attendance page and the one-person report keep all
+  six. This changes D33 (five numbers, later six) for the dashboard only.
+- Each count has its unit small beside it ("14 days", "1 time"). Working hours are written as
+  hours with one decimal ("119.5 h"), as the monthly report writes them; the exact hours and
+  minutes are in the tile's tooltip and are read out by a screen reader.
+- The warning about days with a check-in and no check-out stays under the tiles.
+- One row of four wherever the block has room for it. The block is measured, not the window
+  (a container query on the month block, which holds no dialog): beside the Today card it
+  tightens its tiles before it gives up the row, and stands two by two only when it is under
+  520 px wide. The side column also gives way a little on smaller screens.
+
+Checked on screen, by measuring the block and its tiles: four in a row at 1440, 1366, 1280 and
+1024 px and on a tablet; two by two at 1200 px and on a phone; nothing clipped or wrapped at any
+of them; both themes. Type-check clean, the build made, the suite at 610 of 610.
+
+**The banner, cleaned** (asked for by the owner the same day, with a picture of it)
+
+- The banner on the dashboard is the date, the greeting and one line. The time zone after the
+  date is gone, and so are the three chips added in the designer's pass (the schedule, its
+  hours, the state).
+- Nothing is lost: the Today card beside it still gives the schedule, its hours, the time zone
+  under the clock, and the state in words.
+
+Checked on screen as the sample HR user. Type-check clean and the build made; the suite was not
+run again, because only the banner's markup and its styles changed.
+
+**Short dates on the dashboard, and "Hai"** (asked for by the owner the same day, in two messages)
+
+- The banner's date is written short: "Tue, 24 Nov 2026", where it was "Tuesday, 24 November
+  2026". So that the page does not write the same day two ways, the Today card's line under
+  its title is short as well ("Tue 24 Nov · General 9 to 6 · 09:00 to 18:00"), and "This
+  month" names its month "Nov 2026". Nothing off the dashboard changed: the Attendance
+  calendar, the day dialog and the check-out question still write days in full.
+- The greeting no longer follows the hour ("Good morning", "Good afternoon", "Good evening",
+  "Working late"). It is "Hai, " and the first name at every hour, in the owner's spelling.
+  The function that chose a greeting by the hour is removed with it.
+- These are the page's own words only. The dates are still the server's today in the zone of
+  the person's schedule; no rule and no shared code changed.
+
+Checked on screen as the sample HR user, on a desktop and at phone width: the three lines read
+as above, the banner's date and the greeting each keep to one line, one h1, nothing overflows,
+no errors on a fresh load. Type-check clean, the build made, the suite at 610 of 610.
+
+**"Hi", and the banner's line** (asked for by the owner the same day)
+
+- The greeting is "Hi, " and the first name. This replaces "Hai" in the note above.
+- The line under it reads "Start your day with a tap, and keep your attendance & leave on
+  track." The owner offered "Clock in for the day and keep track of your attendance & leave",
+  or better. The line keeps that shape and its "&", and leaves out "clock in" because the
+  button beside it, and every page, says "Check in": one word for one action.
+- The line is the same at every hour and in every state, as the one before it was.
+
+Checked on screen as the sample HR user: one line on a desktop, two on a phone, the greeting on
+one line at both, one h1, nothing overflows, no errors on a fresh load. Type-check clean, the
+build made, the suite at 610 of 610.
+
+**The Today card, made short** (asked for by the owner the same day, with a picture of the card: "better and clean and standard, also short height, like before we did on the blue dashboard")
+
+- The card says each thing once. The state is one pill in the head ("Working", "Not checked
+  in", "Checked out"), where there was a status badge in the head and a large headline under
+  the button. The times punched are in the sentence under the button, which already gave
+  them; the two boxes that repeated them ("Check-in", "Check-out") are gone.
+- The date, the schedule and its hours are no longer in the card's head: the date is in the
+  banner, and the schedule and today's hours are in the person's card just below.
+- The time zone is no longer written under the clock when it is the company's own, which the
+  sidebar names. It is still written when a person's schedule runs on another zone, and it is
+  always in the clock's tooltip and read out by a screen reader.
+- The round button is smaller (176 px, from 204), and smaller again (132 px) when there is
+  nothing to press and it only shows the state.
+- The running day is one compact box: the time worked, the bar, and the sentence about what
+  is still needed. "Since check-in" and "Break taken off" are written only once a break has
+  been taken off; until then the first is the time worked and the second is nothing.
+- Where the card is wide (a tablet), the box and the buttons under the round button keep to
+  420 px, in line with it.
+- Nothing that can be done was removed: check in, check out with its question, start and end
+  a break, and the way to a correction are all as they were. No rule and no shared code changed.
+
+Measured at 1440 px, as the sample HR user who was working: 479 px tall, where the owner's
+picture showed more than 800. Not checked in: 346 px. Checked out: 367 px. On a break, the
+tallest: 603 px.
+
+Checked on screen in four states, at desktop and phone width: working (the sample HR user),
+not checked in and late (the sample employee), checked out (the sample admin), and on a break
+with time taken off (the sample designer, by starting a break, waiting three minutes and
+ending it: five minutes of break are now on that sample day). Nothing overflows.
+
+**The palette changed to teal** (asked for by the owner in the same turn; see D96)
+
+- Set in one file, `tokens.css`, for both themes: the accent and its text form, the banner's
+  two ends, the neutrals, the lines and shadows drawn in the neutral ink, and two tones (blue,
+  now a true blue, and green, moved a little to the yellow side).
+- The few places that write a colour out were changed to match: the three small theme pictures
+  in the theme picker, the tab icon, the colour a phone gives its own bars, and two shadows.
+- A kind of leave shown in "teal" or "blue" is now the colour its name says. Under the blue
+  accent those two had come out the other way round.
+
+Checked: every pair of text and background worked out before it was applied (the faintest
+text is at 5.04:1 or better on every surface; links at 5.23:1 or better, also on the accent
+wash; white on the accent 4.87:1 and on the banner 4.87:1 to 7.58:1). Then the same sweep as
+before over 27 pages and tabs as the sample admin, in both themes, at 1024 px and at phone
+width: no contrast, label, heading or overflow finding, and no error. The first run of the
+sweep reported pale menu words; that was the sweep reading colours in the middle of a
+transition while the pane was hidden, and with transitions held still it reports nothing.
+Looked at on screen: the dashboard in both themes, the overview, and the sign-in page.
+Type-check clean, the build made, the suite at 610 of 610.
+
+Not verified: a screen reader; any browser other than Chromium; how the teal looks on a
+phone's own screen. The sweep leaves out words drawn on a gradient (the banner, the sign-in
+panel), so those two were worked out by hand as above.
+
+**No check-out before half a day, and the punch card after the owner's picture** (asked for by the owner the same day, with a picture of another product's "Daily attendance" card; see D97)
+
+The rule
+- `shared/src/today.ts`: `liveDay` now also says how many minutes of work a check-out still
+  needs (`checkOutNeeds`) and whether the day will close before that (`checkOutOutOfReach`);
+  `checkOutLockInWords` puts it in a sentence ("Check-out opens once half a day is worked
+  (4 h): 3 h 12 min to go."). When the day will close first, the sentence says the check-out
+  will need a correction.
+- `backend/src/services/attendance.ts`: `checkOut` reads the day as the page does and refuses
+  with that sentence. `can.checkOut` in the answer still means "a day is open", as before.
+- Tests: 9 new in shared (to the minute; the same line as "would count as absent"; breaks do
+  not count; days off and leave are not held; half-day leave; a day that closes first; a day
+  that can no longer be closed). Through the API: refused an hour in and one minute short,
+  nothing written, then accepted. The corrections file needed a day of two hours counted
+  absent; a punch can no longer make one, so that day is written into the database as the
+  days recorded before the rule are, after checking that the API refuses it.
+
+The card
+- Named "Daily attendance", with the day's hours under the title, as in the picture. The time
+  zone is beside the hours only when it is not the company's own (the owner had it taken off
+  the dashboard earlier).
+- The round button's picture changes with what pressing it does: a **fingerprint** to check in
+  (green, red once late, calling until pressed, as before); a **lock** after checking in, which
+  is not a button, until half a day is worked; then a **power switch** that checks out. On a
+  break it is still "End break".
+- The ring is drawn now, with round ends, and has a notch where half a day lies: the lock
+  opens when the ring reaches it. It is the progress bar for a screen reader; the bar in a box
+  is gone.
+- Under it: the state ("Checked in", "Not checked in", "Checked out"), the time worked, and
+  one line: while locked, when check-out opens; after that, what is still needed for a full day.
+- The two times punched are back as two boxes, as in the picture. The sentence that only
+  repeated them is left out (shared names it: `punchTimesInWords`), so nothing is said twice.
+- The pill in the head is how the day reads ("Working", "Present", "Absent"), left out where
+  it would only repeat the words under the button.
+- A line at the foot says how a punch is recorded: timed by the server's clock, with the
+  network address and browser it came from. Both are true of every punch (they are stored in
+  the day's history). The picture's line about location was not copied: this app records none.
+- Kept from this app, not taken from the picture: "check in / check out" (the words on every
+  page), and the 24-hour clock (the times in every sentence).
+
+Checked on screen, at phone width (the card is as wide there as in the desktop column) and
+measured at 1440 px: locked (the sample HR user and the sample designer), not checked in and
+late, checked out, the moment the lock opens, the check-out question, and a break. The
+running app refused a check-out six minutes short of half a day (409, with the sentence) and
+left the day open.
+
+The lock was watched opening on the sample designer's day: a lock at 16:46:57 with 3 h 59 min
+57 s worked, the check-out switch at 16:47:00, with no reload. Heights at phone width: not
+checked in 521 px, locked 579 px, checked out 546 px, working with a break button 602 px (the
+picture's two boxes, hours line and foot line make the card taller than the short one made
+earlier the same day). The suite is at 619 of 619 (320 shared, 299 API), type-check clean,
+the build made. The page sweep as the sample HR user, both themes: nothing found.
+
+Left in the sample data by this check: one more break of under a minute on the sample
+designer's day. The owner's own check-in as the sample HR user (15:53) now falls under the
+rule like any other: its check-out opens at 19:53.
+
+Not verified: a screen reader on the ring and the lock; any browser other than Chromium.
+
+**A pass over the wording of every page** (asked for by the owner the same day: "clean and neat and professional, using short words, remove unwanted things")
+
+- Every sentence a person reads in the web app was listed from the source (250 of them, in 51
+  files) and gone through. About 210 were shortened or removed, in 47 files. What was left
+  long is what has to be said in full: what a deletion, a deactivation or a password reset
+  does, and the sentences built from a person's own figures.
+- The rule followed: say what the thing is, not how the app works underneath. A page's line
+  under its title is a few words ("Work schedules to give to people.", "Your balances and
+  requests."). Hints under a field say the limit and stop ("Tomorrow at the earliest."). An
+  empty list says what will appear there, in one line.
+- Removed outright: the footnote under the dashboard's month; "as they read now" and the time
+  zone from the titles of Attendance, Records and Overview (the zone stays where it is
+  someone else's); the explanation after each group's name on the Overview, which is now the
+  tooltip of the count; the repeated break line on the punch card; "on it today" and "the
+  default" sentences where a badge already says it.
+- Two tiles on the Attendance page are "Late" and "Worked", as on the dashboard, and no longer
+  wrap on a phone.
+- Not changed: the sentences that come from the server and from shared (why something is
+  refused, what a day counts as, what a correction does). They are tested word for word and
+  are the record of what was decided; the names of things ("check in", "kind of leave") are
+  as they were, so nothing reads two ways.
+- No page, button, field or rule was added or removed. The departments dialog no longer reads
+  the company's name, which it only used in the sentence that was cut.
+
+Found on the way: one API test ("the same approval sent twice, or by two approvers at once")
+compared the refusal's wording, and the second approver can rightly be refused in two ways,
+depending on which line it reaches first: "already approved", or "the day has changed". It
+failed once in this run and passed on three reruns unchanged. The test now accepts either,
+and still checks that the day changed exactly once.
+
+Checked: the rendered wording of sixteen pages read back from the screen; the page sweep as
+the sample admin over 27 pages and tabs, both themes at 1024 px and for labels and overflow at
+phone width: nothing found (it reported "no h1" once on a page that has one, as before).
+Type-check clean, the build made, the suite at 619 of 619.
+
+Not verified: every dialog opened on screen (their wording was changed from the source and
+type-checked, and only some were opened); a screen reader; any browser other than Chromium.
+
+**Made ready for production** (asked for by the owner on 27 Nov 2026: "creating env, connect to mongo db, save jwt credentials and other exclusive datas on .env"; see D98)
+
+What was already there, and was checked rather than changed: settings read from the
+environment and validated at the start; the server refusing to start in production without
+`MONGODB_URI` and `WEB_ORIGIN`; first-run setup behind a code; sessions as hashed random
+tokens in httpOnly, Secure, SameSite cookies; scrypt for passwords; the cross-site guard; the
+sign-in limit; security headers with a content policy; `/api/health`; the API serving the
+built web app with the right caching; a clean stop on SIGTERM; the seed refusing production;
+`.env` ignored by git.
+
+What was added
+- **A built server.** `backend/build.mjs` (esbuild, already installed as part of tsx, now
+  named as a development dependency of the API) and the scripts in D98. The built file
+  imports express, mongodb, helmet, cookie-parser, zod and Node's own modules, and nothing
+  else; it holds no sample data.
+- **`backend/src/production.ts`**, three plain functions with 11 tests: which settings file is
+  read; what a MongoDB address says without connecting (valid, names a user, on this
+  machine), never returning any part of it; and what a production server warns about at the
+  start (a database with no user that is not on this machine, an address that is not https,
+  an address on this machine, https with no `TRUST_PROXY`, a setup code left after setup).
+- **`config.ts`**: the file rule of D98; a wrong setting is named with what is wrong and never
+  with its value; `MONGODB_URI` must be a MongoDB address.
+- **The settings files.** `backend/.env` for this machine (the development values, written
+  out) and `backend/.env.production` (a rehearsal on this machine: port 4300, a database of
+  its own, a setup code generated here and shown to nobody; three lines marked CHANGE for the
+  real database, the real address and the proxy). Both are ignored by git.
+  `backend/.env.production.example` is the template that is kept, with no secret in it, and
+  `.gitignore` now keeps `.env.*.example` files.
+- `npm run secret` prints a random value for a setup code.
+- `docker-compose.yml` (the optional development MongoDB, which asks for no password) is now
+  reachable from this machine only; it was published on every network interface.
+
+Checked by running the built server as production
+- With `.env.production` as made: it started on port 4300 in production mode on its own
+  database, said that nobody exists yet and that the address is on this machine; the health
+  check answered; the web app and a page inside it were served; a built file came with a
+  year's caching and a missing one with 404; an API route without a session answered 401; the
+  content policy and the other security headers were there.
+- On a throwaway database, 17 checks through first-run setup and sign-in: a wrong code, no
+  code and another site's request refused; the right code creates the first Admin once; the
+  cookie is HttpOnly, Secure and SameSite=Lax and carries only a token; the session works;
+  no answer carries a password; API answers are not cached; a change from another site is
+  refused even with the session; the cookie is dead after sign-out. Started again with the
+  code still set, it said to remove it.
+- Refusals, each with one clear line and exit code 1: nothing set; an address that is not
+  MongoDB's; a short setup code; a port that is not a number; a database that cannot be
+  reached (the password in the address was not printed). `npm run seed` refused in production.
+- Development still starts as before with `backend/.env`. Type-check clean, the suite at 630
+  of 630 (310 API, 320 shared). The two databases made for the checks were dropped.
+
+Not verified, and the owner's to do
+- A real production database and address: `MONGODB_URI` and `WEB_ORIGIN` in
+  `backend/.env.production` are still the rehearsal's. Nothing was connected to outside this
+  machine.
+- HTTPS behind a real proxy, and `TRUST_PROXY` there.
+- Installing without development packages on a server (`npm ci --omit=dev` after the build):
+  the built file's imports were read instead.
+- `npm audit` (it sends the list of packages to the registry; ask first).
+- A container image: Docker is installed on this machine and was not running, so none was
+  written untested.
+
+**The Any Items brand** (asked for by the owner on 1 Dec 2026, with the brand kit as a zip: "make our HRMS to this theme and logo"; see D99)
+
+What changed
+- `tokens.css`: every colour, both themes, from the kit's semantic colours: white and warm
+  cream (light) or the kit's ink surfaces (dark), ink text, orange accent, the kit's status
+  colours, its card and raised shadows, 16 px cards and 12 px controls, its ease-out-expo.
+  New tokens: `--primary` (the ink button), `--line-input` (the edge of a field, 3:1),
+  `--focus`. `--text-3` is a little lighter than the kit's muted ink so the faint labels stay
+  a step below the secondary text, still at 4.5:1 on every surface.
+- Buttons: ink (white in dark), 40 px; the ghost button turns orange at the edge on hover.
+  Fields: 40 px, the kit's field edge and focus ring. Focus everywhere: 2 px, 3 px clear.
+- The menu: the selected item is orange with ink words; its count badge turns ink.
+- The dashboard banner and the sign-in panel: ink, with the orange glowing from a corner; the
+  date as the kit's small label (Geist Mono, upper case, orange).
+- Figures in tables (`.num`) are Geist Mono; headings and big figures Bricolage Grotesque.
+- `frontend/src/components/brand/AnyItemsLogo.tsx` (the kit's file), `Brand` in
+  `controls.tsx`; `BrandMark` (the old triangle) is gone. `public/favicon.svg`,
+  `favicon.ico` and `apple-touch-icon.png` are the kit's.
+- Fonts: `@fontsource-variable/bricolage-grotesque`, `geist` and `geist-mono` 5.3.0
+  in; `@fontsource-variable/figtree` out. A page loads about 130 kB of them (Latin).
+
+Checked: the contrast of every pair worked out first (body text 5.8:1 or better, faint text
+4.65:1, orange words 4.55:1 or better on their own wash, ink on orange 6.3:1, the field edge
+3.9:1); then the page sweep as the sample admin over 27 pages and tabs, both themes at
+1024 px and at phone width: nothing found. Looked at on screen: sign-in (wide and phone,
+both themes), the dashboard (both themes), the folded sidebar, the menu on a phone, the
+overview, the attendance calendar, the employee list (dark), a dialog. Type-check clean, the
+build made, the suite at 630 of 630.
+
+Found on the way: the shared test that turns every hour of a year back and forth through five
+time zones took 5.2 to 6 seconds on this run and Vitest's default allows 5; it had passed in
+every earlier run, and nothing it tests has changed since the first commit. It now allows 30
+seconds, as the API's tests already do. The 500-person report also went 0.26 s over its
+5-second budget once while the dev server and the browser were running; it passed on its own
+and in the full run after, and its budget was left as it is.
+
+Not verified: a screen reader; any browser other than Chromium; the logo in print or on
+social media (not part of this app).
+
+**The Play-Tag logo** (brand kit v1.1.0, sent by the owner on 2 Dec 2026: "here some changes on
+the brand kit (Logo change) do it on our HRMS too"; see D100)
+
+What changed
+- `frontend/src/components/brand/AnyItemsLogo.tsx`: the kit's v1.1.0 file, copied unchanged.
+  Its `AnyItemsSymbol` now takes a `variant` where it took a `color`; the HRMS passes neither.
+- `frontend/public/favicon.svg`, `favicon.ico` and `apple-touch-icon.png`: the kit's v1.1.0
+  files (its favicons draw the tag a little larger so it reads at 16 px).
+- `Brand` in `controls.tsx`: the logo and the folded sidebar's tile are 36 px tall.
+- The README names kit v1.1.0 and the Play-Tag.
+
+Checked: every copied file is byte for byte the kit's. On screen: the sign-in page wide (the
+dark panel, reversed logo) and at phone width (light), the sidebar in both themes, the folded
+sidebar (the tile centred in its 84 px), the phone menu; no sideways scroll at 375 px. The
+favicon the app serves is the new one. Type-check clean, the build made, the suite at 630 of 630.
+
+Not verified: the tab icon as the browser draws it (only the file it is served was checked);
+the home-screen icon on a real phone.
+
+**The beginner's guide and the walkthrough video** (asked for by the owner on 7 Dec 2026: "explain
+the correct work flow… each role… from lowest role… with one example… create the video… for
+beginners… if any section needs an update, do it too"; see D101)
+
+What was made
+- `docs/workflow-guide.md`: the four roles, who confirms what, then the story role by role
+  (check-in and out with the dial's four states, corrections and their eight kinds, leave and
+  balances, approvals, what HR and the Admin add), the flow on one page, quick answers.
+- `tools/walkthrough/`: `README.md` (the plan, the storyboard of 31 scenes, the checks),
+  `story.mjs` (every scene's words), `film-server.ts` (the recording copy on port 4321, its
+  clock on 4322, this computer only), `film.mjs` (the test run and the screenshots),
+  `voice.ps1` (the narration), `compose.mjs` (the cards, the clips, the cross-fades, the
+  captions file).
+- `docs/video/any-items-hrms-workflow.mp4` (5 min 31 s, 24.5 MB, 1920 × 1080, H.264 and AAC) and
+  `.srt` captions. The captions are also drawn on every card, so it works with the sound off.
+
+Tested: the run plays the story as four people through the real screens and checks 44 things
+on the way (the dial's fingerprint, lock and power states; late at 09:20; Tuesday left open
+reading Unresolved on Wednesday; the correction and the leave accepted and waiting; Fatima's
+count, both approvals confirmed and gone from her list; the HR and Admin pages; the audit log
+listing the approvals; Tuesday afterwards "Present … Corrected"; no console errors). It
+passed in full before the screenshots were used. The cards and frames of the video were
+looked at. The suite after the change below: 630 of 630 tests pass (29 files).
+
+Updated on the way (the owner asked for that): the audit log wrote a correction's day as
+"2026-12-08" and its kind as "missing check out", where leave lines say "Friday 11 December".
+Correction lines now name the day in words and the kind by its label ("Approved Arjun Das's
+request to correct Tuesday 8 December (missing check-out)."); rows already written keep their
+words. The guide and the narration use the screens' own words: "Unresolved" for a day with no
+check-out, "Correction requests" below the calendar, "waiting for approval" on a balance.
+
+Not verified: the voice by ear (it is Windows' own Zira voice; times are spelled for it, "9 oh
+4"); the video on a phone; any narration language but English.
+
+**Leave given month by month, and holidays and leave setup in the walkthrough** (asked for by the
+owner on 7 Dec 2026: "add to the video how to add holidays, how to set casual leave (1 casual
+leave) every month, if he did not take it he can extend it to the next month, and other options
+too; check that it exists, then test, then add it to the video, else create the feature"; see
+D102)
+
+What existed and what did not
+- Holidays existed in full: calendars, Add holiday (date, kind of day, name, note), copy a year
+  forward, give a calendar to people from a date, a default calendar. Tested and filmed as they are.
+- Leave policies gave a kind's whole year on the first day (pro-rated for joiners) and carried
+  unused days into the next year up to a limit. There was no monthly credit: built (D102).
+
+Built
+- `shared/src/leave.ts`: `accrual` on a policy entry, `monthlyShare`, `monthlyInWords`,
+  `leaveMonths`, the monthly grants in `dueEntries`, the message when a request is short.
+- API: the policy routes accept `accrual` (a caller that leaves it out means yearly); policies
+  stored before read as yearly.
+- Web app: the policy form's "How the days are given" (All at the start of the leave year / Month
+  by month, on the 1st) with what it means under it; the policy table and the balance cards say
+  "1 day on the 1st of each month"; the leave account dates a month's day the 1st of its month.
+- Sample: Standard leave's casual leave is 12 a year, month by month.
+
+Tested: the suite, 644 of 644 tests pass (30 files). The walkthrough's story test adds a holiday, shows how casual
+leave is set, saves a carry-forward of 3, and checks Arjun's account and holiday list; a new
+check that every ring is inside the frame caught one scene whose ring fell below it (fixed). The
+guide has "Adding a holiday" and "Setting up leave (one casual leave a month)".
+
+Checked at phone width (375 px) in the dev app, opening the policy form and cancelling it: the new
+field takes the whole column, its explanation wraps inside it, and the page does not scroll
+sideways. Policies already in the dev database read as "All at the start of the leave year".
+
+**Every role's features in the walkthrough** (asked for by the owner on 7 Dec 2026: "check any
+functionality you missed, then add them to the video in every role, and make the video again in
+the exact flow")
+
+What the video did not show, by role, and now does (each through the real screens, in the
+story's order, and checked by the story test):
+- Employee: the rest of the dashboard (the month, announcements, recent days, holidays), My
+  profile (details, phone, password), Appearance (Dark, then Light again), and at the end
+  Rahul's announcement reaching him (the bell's count goes down by one when he opens it). He now
+  also checks in on Wednesday before fixing Tuesday.
+- Manager: My team, a team member's page (no account buttons for a manager), his month
+  (Tuesday present, Friday leave), Team overview, Attendance records.
+- HR: adding an employee (Nikhil Rao: department, manager, schedule from today), the temporary
+  password shown once (blurred before the screenshot, so the video never shows it), his page
+  (Change details, Reset password, Deactivate), his first sign-in and "Choose your own
+  password", a schedule's rules beside "In plain words", a day of earned leave added to Arjun
+  with a reason, a direct correction of one of Nisha's days (checked to be past the 7 days in
+  which she could ask), and an announcement posted for the Sales team.
+- Admin: the settings fields, and giving the HR role (Joseph Mathew; only an Admin can); the
+  audit log filtered to Fatima.
+
+Nothing in the HRMS itself changed for this: only the walkthrough's story, film steps and cards,
+the guide (steps for adding an employee, changing a schedule, correcting a day directly,
+posting an announcement, adjusting leave, giving the HR role, Appearance), and the README.
+
+Tested: 112 checks passed in the story test (57 scenes, 48 from the app), no console
+errors, every ring inside the frame. Each new screenshot was looked at; three narrations were
+corrected from what the screens showed (the bell counted 4 unread, not 1; the audit filter
+lists three of Fatima's approvals; Nisha's open day is 15 days back). The video is now
+11 min 27 s, 48.4 MB (`docs/video/any-items-hrms-workflow.mp4`, with `.srt`).
+
+Not verified: the narration by ear.
+
+**The company card taken out of the sidebar, and everything tested** (asked for by the owner on
+8 Dec 2026: "remove this from the UI, also test all functionality and confirm it is working",
+with a screenshot of the card; see D103)
+
+Changed: `frontend/src/components/Layout.tsx` (the card and its icon import) and
+`frontend/src/styles/shell.css` (its rules, including the folded sidebar's). Nothing else used it.
+
+Tested:
+- Typecheck and build: clean. The suite: 644 of 644 tests pass (30 files).
+- In the dev app (Browser pane, as the sample Admin): the sidebar wide, folded, in both themes and
+  at phone width with the menu open; no card, the menu starts under the logo, the page does not
+  scroll sideways, no console errors other than the "not signed in" answers before signing in.
+- The walkthrough's story test, on the rebuilt app: 112 checks passed.
+- A second run (`tools/walkthrough/sweep.mjs`, now `npm run sweep`) for what the story does not
+  film: 104 of 104 passed. For each role, the menu holds exactly its pages, every page opens,
+  and every page of a higher role is refused (49 pages opened, 21 refused); then cancelling
+  leave, the phone number, changing a password and signing in with it, a wrong password,
+  Decided, an overview tile, the records filter, both CSV downloads, rejecting leave (and the
+  reason it needs), departments (and the refusal to delete one with people), the employee
+  search and filters, a password reset, deactivate and reactivate, copying, archiving and
+  restoring a schedule, Give to people, copying holidays to next year, the kinds of leave, a
+  note on a day, unpinning and deleting an announcement, changing the company name and back,
+  an HR account opened by an Admin and not by HR, and the audit search. Its first run failed
+  twice, both from the script (it read the list while it was reloading, and clicked a second
+  delete button); the app was right both times, and the refusal it met is now a test of its own.
+- The video was made again from the new screenshots: 11 min 27 s, 48.0 MB.
+
+Not verified: the narration by ear.
