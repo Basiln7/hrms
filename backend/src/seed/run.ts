@@ -2,12 +2,15 @@
  * `npm run seed`              fills an empty database with the sample company
  * `npm run seed -- --reset`   wipes this app's database first, then fills it
  * `npm run seed -- --history` also gives the sample company three weeks of sample attendance
- * `npm run seed -- --wipe`    wipes this app's database and leaves it empty, to see first-run setup again
+ * `npm run seed -- --wipe`    wipes this app's database and leaves it empty (then: npm run create-admin)
+ *
+ * Wiping a database on another machine also takes --remote.
  *
  * Development only.
  */
 import { config } from '../config';
 import { connect, disconnect, dropDatabase } from '../db';
+import { wipeRefusal } from '../production';
 import { DEMO_PEOPLE, seedDemo } from './demo';
 
 /** How far back `--history` goes. */
@@ -15,6 +18,12 @@ const HISTORY_DAYS = 21;
 
 if (config.isProduction) {
   console.error('[seed] The sample company cannot be created in production.');
+  process.exit(1);
+}
+
+const refusal = wipeRefusal(process.argv, config.mongoUri);
+if (refusal) {
+  console.error(`[seed] ${refusal}`);
   process.exit(1);
 }
 
@@ -30,7 +39,7 @@ try {
     console.log(`[seed] Wiped "${config.dbName}".`);
   }
   if (wipeOnly) {
-    console.log('[seed] Left empty. Open the web app to go through first-run setup.');
+    console.log('[seed] Left empty. Create the company and its first Admin with: npm run create-admin');
   } else if (await seedDemo({ historyDays: withHistory ? HISTORY_DAYS : 0, holidays: true, leave: true, announcements: true })) {
     console.log(`[seed] Created the sample company in "${config.dbName}":`);
     for (const p of DEMO_PEOPLE) console.log(`         ${p.role.padEnd(8)} ${p.email}${p.invited ? '  (temporary password: must choose a new one)' : ''}`);

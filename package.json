@@ -14,8 +14,10 @@
     "dev:frontend": "npm run dev -w @delta-hrms/frontend",
     "build": "npm run build -w @delta-hrms/frontend && npm run build -w @delta-hrms/backend",
     "start": "npm run start -w @delta-hrms/backend",
-    "secret": "node -p \"require('node:crypto').randomBytes(32).toString('base64url')\"",
+    "build:vercel": "npm run build -w @delta-hrms/frontend && npm run typecheck -w @delta-hrms/backend && node backend/build-vercel.mjs",
+    "vercel:local": "node backend/serve-vercel.mjs",
     "seed": "npm run seed -w @delta-hrms/backend --",
+    "create-admin": "npm run create-admin -w @delta-hrms/backend --",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "qa": "npm run qa -w @delta-hrms/backend"

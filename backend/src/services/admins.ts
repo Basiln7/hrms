@@ -24,6 +24,19 @@ export async function rebuildAdmins(): Promise<string[]> {
   return ids;
 }
 
+/**
+ * Builds the list from the employee records only if there is none yet. For a server that starts
+ * while others are already answering (a serverless instance): rebuilding there could put back an
+ * Admin whom another instance is taking off the list at that moment, between its two writes, and
+ * the list would then count one Admin too many. Leaving an existing list alone is always safe: what
+ * a stop can leave it with is an Admin too few, which only refuses a change, never allows one.
+ * A server started alone (`npm start`) still rebuilds in full.
+ */
+export async function ensureAdmins(): Promise<void> {
+  const docs = await db().employees.find({ role: 'Admin', status: { $ne: 'inactive' } }, { projection: { _id: 1 } }).toArray();
+  await admins().updateOne({ _id: 'admins' }, { $setOnInsert: { value: docs.map((d) => d._id) } }, { upsert: true });
+}
+
 /** Call after someone has become an Admin, or an Admin has been reactivated. */
 export async function addAdmin(id: string) {
   await admins().updateOne({ _id: 'admins' }, { $addToSet: { value: id } }, { upsert: true });

@@ -16,6 +16,17 @@ export interface SessionDoc {
 }
 
 /**
+ * Sign-in attempts in the current window, counted per address and email (or per person, or per
+ * address for the setup code). `_id` is a SHA-256 of that key, so the collection holds no email
+ * or address. MongoDB removes a document by itself once its window is over.
+ */
+export interface LoginAttemptDoc {
+  _id: string;
+  count: number;
+  resetAt: Date;
+}
+
+/**
  * Single-document settings.
  * - `company`: the company settings.
  * - `admins`: the ids of the Admins who are not deactivated. The guard for "never the last one".
@@ -113,6 +124,8 @@ export interface Collections {
   announcements: Collection<Doc<Announcement>>;
   announcementReads: Collection<AnnouncementReadDoc>;
   sessions: Collection<SessionDoc>;
+  /** Kept in the database, not in memory, so the limit holds across servers and serverless instances. */
+  loginAttempts: Collection<LoginAttemptDoc>;
   meta: Collection<MetaDoc>;
   /** Every HR and admin action. Only ever added to. */
   audit: Collection<Doc<AuditEvent>>;
@@ -121,9 +134,23 @@ export interface Collections {
 let client: MongoClient | null = null;
 let collections: Collections | null = null;
 
-export async function connect(uri: string, dbName: string): Promise<Collections> {
+export interface ConnectOptions {
+  /**
+   * Running as a serverless function (Vercel): many short-lived copies of the server may be
+   * open at once, so each keeps a small pool and lets idle connections go, rather than holding
+   * the driver's default of up to 100 open against the database's connection limit.
+   */
+  serverless?: boolean;
+}
+
+export async function connect(uri: string, dbName: string, options: ConnectOptions = {}): Promise<Collections> {
   // `ignoreUndefined` keeps optional fields out of the document instead of storing them as null.
-  client = new MongoClient(uri, { ignoreUndefined: true, serverSelectionTimeoutMS: 5000 });
+  client = new MongoClient(uri, {
+    ignoreUndefined: true,
+    serverSelectionTimeoutMS: 5000,
+    appName: 'any-items-hrms',
+    ...(options.serverless ? { maxPoolSize: 10, maxIdleTimeMS: 60_000 } : {}),
+  });
   await client.connect();
   const database = client.db(dbName);
   collections = {
@@ -142,11 +169,12 @@ export async function connect(uri: string, dbName: string): Promise<Collections>
     announcements: database.collection('announcements'),
     announcementReads: database.collection('announcement_reads'),
     sessions: database.collection('sessions'),
+    loginAttempts: database.collection('login_attempts'),
     meta: database.collection('meta'),
     audit: database.collection('audit'),
   };
   await Promise.all([
-    // One account per email, one code per person. First-run setup inserts EMP-0001, so it can succeed only once.
+    // One account per email, one code per person. The first Admin (npm run create-admin) is EMP-0001, so it can be created only once.
     collections.employees.createIndex({ email: 1 }, { unique: true }),
     collections.employees.createIndex({ code: 1 }, { unique: true }),
     collections.employees.createIndex({ managerId: 1 }),
@@ -195,6 +223,8 @@ export async function connect(uri: string, dbName: string): Promise<Collections>
     // MongoDB removes expired sessions by itself.
     collections.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     collections.sessions.createIndex({ employeeId: 1 }),
+    // A count of sign-in attempts goes away by itself when its window is over.
+    collections.loginAttempts.createIndex({ resetAt: 1 }, { expireAfterSeconds: 0 }),
     // The audit log is read newest first, a page at a time: whole, about one person, by one person, or one kind of action.
     // Each index ends the way the page is ordered, so a page is read from it and the rest of the log is not touched.
     collections.audit.createIndex({ at: -1, _id: -1 }),

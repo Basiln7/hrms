@@ -1,7 +1,7 @@
 import type { Employee, SelfEmployee } from '@delta-hrms/shared';
 import { db, type Account } from '../db';
 
-/** The code of the person first-run setup creates. Its uniqueness is what lets setup succeed only once. */
+/** The code of the first Admin (`npm run create-admin`). Its uniqueness is what lets that succeed only once. */
 export const FIRST_EMPLOYEE_CODE = 'EMP-0001';
 
 const formatCode = (n: number) => `EMP-${String(n).padStart(4, '0')}`;

@@ -12,7 +12,6 @@ import { expect } from 'vitest';
 import type { Role } from '@delta-hrms/shared';
 
 export const MONGO_URI = process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017';
-export const SETUP_CODE = 'setup-code-for-the-tests-only';
 export const WEB_ORIGIN = 'http://localhost:5174';
 
 async function mongoIsReachable() {
@@ -104,7 +103,7 @@ export const idOf = async (email: string) => (await mod.db().employees.findOne({
 export async function boot(name: string) {
   if (!reachable) return;
   const dbName = `delta_hrms_test_${name}_${Date.now().toString(36)}`;
-  Object.assign(process.env, { NODE_ENV: 'test', MONGODB_URI: MONGO_URI, MONGODB_DB: dbName, SETUP_CODE, WEB_ORIGIN });
+  Object.assign(process.env, { NODE_ENV: 'test', MONGODB_URI: MONGO_URI, MONGODB_DB: dbName, WEB_ORIGIN });
   const { config } = await import('./config');
   const database = await import('./db');
   mod = {

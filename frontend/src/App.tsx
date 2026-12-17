@@ -29,7 +29,6 @@ const Profile = lazyPage(() => import('./pages/Profile'));
 const ScheduleEdit = lazyPage(() => import('./pages/ScheduleEdit'));
 const Schedules = lazyPage(() => import('./pages/Schedules'));
 const Settings = lazyPage(() => import('./pages/Settings'));
-const Setup = lazyPage(() => import('./pages/Setup'));
 
 /** Shows the page only when the signed-in role holds the permission. The API refuses them whatever this shows. */
 function Guard({ permission, section, children }: { permission: PermissionId | PermissionId[]; section: string; children: ReactNode }) {
@@ -56,7 +55,6 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={employee ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/setup" element={employee ? <Navigate to="/" replace /> : <Setup />} />
       <Route element={shell}>
         <Route index element={<Home />} />
         <Route path="profile" element={<Profile />} />

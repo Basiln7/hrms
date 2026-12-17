@@ -35,8 +35,6 @@ const parsed = z
     SESSION_DAYS: z.coerce.number().positive().default(30),
     /** How many proxies stand between the browser and this server. See `trustProxy` below. */
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).optional(),
-    /** First-run setup asks for this. A secret, so it has no default. */
-    SETUP_CODE: z.string().optional(),
   })
   .safeParse(process.env);
 
@@ -46,14 +44,21 @@ const env = parsed.data;
 
 const isProduction = env.NODE_ENV === 'production';
 
+/**
+ * Running on Vercel, which says so in VERCEL=1 and names the deployment's own addresses. There
+ * the API sits behind Vercel's edge, which sets the forwarded address and protocol itself and
+ * does not pass on what a caller claims; and the web app's address is known without being told.
+ */
+const vercel = process.env.VERCEL === '1';
+const vercelOrigins = vercel ? [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL].filter((host): host is string => Boolean(host)).map((host) => `https://${host}`) : [];
+const webOrigin = env.WEB_ORIGIN ?? (vercelOrigins.length > 0 ? vercelOrigins.join(',') : undefined);
+
 // Production runs on what it is told, never on a development default.
-const missing = (['MONGODB_URI', 'WEB_ORIGIN'] as const).filter((name) => isProduction && !env[name]);
+const missing = (['MONGODB_URI', 'WEB_ORIGIN'] as const).filter((name) => isProduction && !(name === 'WEB_ORIGIN' ? webOrigin : env[name]));
 if (missing.length > 0) throw new Error(`Set ${missing.join(' and ')} before starting in production. See backend/.env.production.example.`);
 
 if (env.MONGODB_URI && !readMongoAddress(env.MONGODB_URI).valid) throw new Error('MONGODB_URI must start with mongodb:// or mongodb+srv://. See backend/.env.example.');
 
-const setupCode = env.SETUP_CODE?.trim() || null;
-if (setupCode !== null && setupCode.length < 16) throw new Error('SETUP_CODE must be at least 16 characters. See backend/.env.example.');
 
 export const config = {
   env: env.NODE_ENV,
@@ -65,13 +70,14 @@ export const config = {
   port: env.API_PORT ?? (isProduction ? env.PORT : undefined) ?? 4200,
   mongoUri: env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017',
   dbName: env.MONGODB_DB,
-  webOrigins: (env.WEB_ORIGIN ?? 'http://localhost:5174').split(',').map((origin) => origin.trim()).filter(Boolean),
+  webOrigins: (webOrigin ?? 'http://localhost:5174').split(',').map((origin) => origin.trim()).filter(Boolean),
   sessionDays: env.SESSION_DAYS,
   // A proxy passes the browser's address on in a header. The server believes that header only
   // from as many proxies as it is told are in front of it; believing it from anyone would let
   // a caller name any address, and so start a fresh count of sign-in attempts with each try.
-  // In development the web app's dev server is that one proxy. Anywhere else the answer is
-  // none until TRUST_PROXY says otherwise.
-  trustProxy: env.TRUST_PROXY ?? (env.NODE_ENV === 'development' ? 1 : 0),
-  setupCode,
+  // In development the web app's dev server is that one proxy, and on Vercel its edge is. Anywhere
+  // else the answer is none until TRUST_PROXY says otherwise.
+  trustProxy: env.TRUST_PROXY ?? (env.NODE_ENV === 'development' || vercel ? 1 : 0),
+  /** Running as a Vercel function (see vercel.ts). */
+  vercel,
 } as const;

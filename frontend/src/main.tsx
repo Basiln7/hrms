@@ -19,7 +19,7 @@ createRoot(document.getElementById('root')!).render(
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>
-              {/* Pages outside the shell (first-run setup) are loaded on demand too. */}
+              {/* Pages outside the shell (signing in) are loaded on demand too. */}
               <Suspense fallback={<div className="boot" role="status" />}>
                 <App />
               </Suspense>

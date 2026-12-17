@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && node build.mjs",
     "start": "node --enable-source-maps dist/server.js",
     "seed": "tsx src/seed/run.ts",
+    "create-admin": "tsx src/cli/createAdmin.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa": "vitest run src/qa"

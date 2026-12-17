@@ -9,3 +9,5 @@ dist
 .vite
 # TypeScript build caches.
 *.tsbuildinfo
+# Vercel: the link to a project (vercel link), pulled settings, and what build:vercel builds.
+.vercel

@@ -47,9 +47,9 @@ meRoutes.post('/me/password', async (req, res) => {
   const input = z.strictObject({ current: z.string().max(200), next: password }).parse(req.body);
   // A session left open on a shared computer is not a way to find out the password by trying.
   const attemptKey = `password|${ctx.employee.id}`;
-  loginLimiter.attempt(attemptKey);
+  await loginLimiter.attempt(attemptKey);
   if (!(await verifyPassword(input.current, ctx.employee.passwordHash))) throw forbidden('Your current password is not correct.');
-  loginLimiter.succeed(attemptKey);
+  await loginLimiter.succeed(attemptKey);
   if (input.next === input.current) throw badRequest('Choose a password different from the current one.', { next: 'Choose a password different from the current one.' });
 
   await db().employees.updateOne(

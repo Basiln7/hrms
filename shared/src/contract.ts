@@ -25,24 +25,6 @@ export interface ErrorPayload {
 }
 
 /** Public facts the sign-in screen needs before anyone is signed in. */
-export interface MetaPayload {
-  /** Nobody exists yet: the first-run setup has to create the company and its Admin. */
-  setupNeeded: boolean;
-  /** Setup asks for the code from the server's settings. */
-  setupCodeRequired: boolean;
-  /** False when setup is needed but the server has no setup code, so it cannot be done from the browser. */
-  setupAvailable: boolean;
-}
-
-export interface SetupInput {
-  companyName: string;
-  timeZone: string;
-  name: string;
-  email: string;
-  password: string;
-  setupCode?: string;
-}
-
 /** The signed-in person's own record, with the names their record points at. */
 export interface SelfEmployee extends Employee {
   departmentName: string | null;

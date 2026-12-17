@@ -13,7 +13,7 @@ export interface CompanySettings {
   leaveYearStartMonth: number;
 }
 
-/** What an installation has before first-run setup fills it in. */
+/** What an installation has before `npm run create-admin` fills it in. */
 export const DEFAULT_COMPANY: CompanySettings = { name: '', timeZone: 'UTC', weekStartsOn: 'monday', leaveYearStartMonth: 1 };
 
 export const COMPANY_NAME_MAX = 120;

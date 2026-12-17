@@ -7,6 +7,7 @@ import { config } from './config';
 import { pingDatabase } from './db';
 import { authenticate } from './http/context';
 import { errorHandler, notFound } from './http/errors';
+import { HELMET_OPTIONS } from './http/headers';
 import { sameOriginOnly } from './http/security';
 import { announcementRoutes } from './routes/announcements';
 import { attendanceRoutes } from './routes/attendance';
@@ -50,31 +51,22 @@ export const PROTECTED_ROUTERS: readonly (readonly [prefix: string, router: Rout
   ['/audit', auditRoutes],
 ];
 
-export function createApp() {
+export interface AppOptions {
+  /**
+   * Serve the built web app as well (`npm start`). Off on Vercel, where Vercel serves those
+   * files itself and this server is only the API.
+   */
+  serveWeb?: boolean;
+}
+
+export function createApp({ serveWeb = true }: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
   // The address and protocol a proxy reports are believed only from the proxies this server
   // was told about (config.trustProxy). With none, they are the connection's own.
   app.set('trust proxy', config.trustProxy);
 
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
-          // React writes inline style attributes; nothing else inline is allowed.
-          styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: ["'self'", 'data:'],
-          fontSrc: ["'self'", 'data:'],
-          connectSrc: ["'self'"],
-          frameAncestors: ["'none'"],
-          // HTTPS is the deployment's job (proxy + HSTS); forcing it here breaks plain-HTTP local runs.
-          upgradeInsecureRequests: null,
-        },
-      },
-    }),
-  );
+  app.use(helmet(HELMET_OPTIONS));
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
@@ -103,7 +95,7 @@ export function createApp() {
   app.use('/api', api);
 
   // One deployable in production: the API also serves the built web app.
-  if (config.isProduction && existsSync(WEB_DIST)) {
+  if (serveWeb && config.isProduction && existsSync(WEB_DIST)) {
     // Built files are named after their contents, so a name never changes meaning: cache for a year.
     app.use('/assets', express.static(`${WEB_DIST}/assets`, { index: false, immutable: true, maxAge: '1y' }));
     // A missing built file is a 404, never the app page.

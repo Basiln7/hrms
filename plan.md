@@ -159,7 +159,7 @@ one start-up upgrade step per change to stored data).
 | Ids are made in the browser | Ids are made on the server | Nothing about an attendance record is trusted from the device |
 | Five sales roles | Four HR roles: Employee, Manager, HR, Admin | From the brief |
 | Has impersonation | Does not | Not asked for, and acting as someone else in an attendance system is a risk |
-| Sample data on first start; the first person to sign up becomes Super Admin | Empty on first start; a first-run setup creates the Admin, and in production needs a setup code from the server's settings. Sample data only with `npm run seed`, never in production | Sample attendance must never mix with real records, and a fresh production address must not be claimable by whoever finds it first |
+| Sample data on first start; the first person to sign up becomes Super Admin | Empty on first start; a first-run setup creates the Admin, and in production needs a setup code from the server's settings (since D105: `npm run create-admin` from the command line, and no setup page). Sample data only with `npm run seed`, never in production | Sample attendance must never mix with real records, and a fresh production address must not be claimable by whoever finds it first |
 | Cookie `delta_session`, ports 4100 and 5173, database `delta_sales_crm` | Cookie `delta_hrms_session`, ports 4200 and 5174, database `delta_hrms` | Both apps can run on one machine. Cookies are shared between ports on `localhost`, so the same cookie name would sign people out of the other app |
 
 ---
@@ -354,6 +354,8 @@ hrms/
 | D101 | **A beginner's guide and a walkthrough video, made from the real app and tested as they are made.** The owner asked (7 Dec 2026) for the workflow of each role explained from the lowest to the highest, with one story, and a video of it for beginners, planned and tested first. The guide is `docs/workflow-guide.md`; the video is `docs/video/any-items-hrms-workflow.mp4` with its captions. The story uses the sample company: Arjun (Employee) checks in, forgets a check-out, asks for a correction and for a day of leave for his course exam; Fatima (Manager) approves both; Rahul (HR) and Anita (Admin) show what their roles add. The owner's example was "Rahul purchases a course"; in the sample company Rahul is HR, so the employee in the story is Arjun and the course is his. The video is made by `tools/walkthrough/`, which is not part of the HRMS and is never deployed: a recording copy of the app (the real API and built web app, test mode, its own database `delta_hrms_film`, refusing any other) whose clock can be moved as the automated tests move theirs; a Playwright run in the installed Chrome that plays the story through the real screens and checks every step before any frame is used; Windows' offline voice for the narration, so no words leave the computer; cards drawn in the brand; ffmpeg. Playwright (`playwright-core`, no browser download) is installed in that folder only. |
 | D102 | **A kind of leave can be given month by month: a twelfth of the year on the 1st of each month, kept in the balance until taken.** The owner asked (7 Dec 2026) how to set "1 casual leave every month; if he did not take it, it goes to the next month", and to build it if it did not exist. It did not: a policy gave the whole year on its first day. Each policy entry now has `accrual`, `yearly` (as before, the default, and what every policy saved earlier reads as) or `monthly`. Month by month, each month's share is owed once the month has begun (floor to half days of the year earned by that month, less what the months before gave), from the joining month; the shares add up to the year exactly. A grant names its month (`period`) so it is made once. Nothing new had to be stored per person and no timer runs: like the yearly grant (D54), a month's day is shown as soon as it is owed and written with the next change to the account. Switching: a kind given in full this year stays so until the next leave year; a kind switched back to yearly gets the rest of the year at once. A request the months so far cannot cover says so, and when more comes. The sample company's Standard leave gives casual leave this way (12 a year, 1 a month), and its one waiting sample request is one day, so the sample works in January too. The leave account dates a month's day the 1st of its month. Tests: 9 in shared, 5 through the API (`leaveMonthly.test.ts`). |
 | D103 | **The sidebar no longer shows the company (its name and time zone) under the logo.** The owner asked (8 Dec 2026) for the card to be removed from the interface, with a screenshot of it. The sidebar is now the logo, the menu, and the signed-in person at its foot; folded, the logo tile, the icons and the avatar. This changes D95's sidebar ("carries the company"); nothing else of D95 or D99 changes. The company's name is still shown to an Admin, on the Dashboard's "Company settings" card and on Settings; the time zone still shows wherever a time needs it. Nothing in the API changed. |
+| D104 | **The HRMS can be deployed on Vercel with the Vercel CLI, alongside `npm start`.** The owner asked (17 Dec 2026) for the project to be "Vercel CLI ready for production", with security, `.env`, JWT and the database address checked. `npm run build:vercel` writes Vercel's Build Output (`.vercel/output`): the web app as static files, the API as one Node.js 22 function under `/api` with every package built in, and the routes with the same security headers helmet gives the API (one set of rules). `vercel.json` runs that build; `.vercelignore` keeps every `.env` file off the upload. For many short-lived instances: the sign-in limit moved from memory into MongoDB (`login_attempts`, keys stored as SHA-256, removed by TTL), which also lifts the "one server" limit; a new instance only creates the Admin guard list if it is missing (a full rebuild could race another instance's demotion) and leaves leave requests younger than the 60-second grace alone; each instance keeps at most 10 connections. On Vercel `TRUST_PROXY` defaults to 1 and `WEB_ORIGIN` to the project's own addresses. Also: a production warning for a database reached without TLS, and `npm run seed -- --reset/--wipe` refuse a database on another machine without `--remote`. There is still no JWT: sessions stay server-side (an opaque token, hashed in MongoDB), which can be ended at once and have no signing key to leak. |
+| D105 | **No setup page: the web app only signs people in, and the first Admin is created from the command line.** The owner said (17 Dec 2026) that this is not a SaaS application but Any Items' own HRMS, so the first-run setup page is not wanted, only a login page. Removed: the `/setup` page, `POST /api/setup`, `GET /api/meta`, the `SETUP_CODE` setting and its checks. Added: `npm run create-admin`, run once by whoever runs the server, which asks for the company (Any Items unless changed), its time zone, the Admin's name and email, and a password typed without being shown (never an argument), and works only on an empty database (the same unique `EMP-0001` insert as before, so two runs at once cannot both succeed). `--env <file>` points it at another database, the live one on Atlas for example, and it says which database before asking anything. A `SETUP_CODE` still set is now only a warning that nothing uses it. Supersedes the first-run setup of Phase 1 and the setup code of D98. |
 
 ---
 
@@ -444,7 +446,7 @@ correctly as text). Days are `YYYY-MM-DD` strings.
 
 | Collection | Index | Guarantees or serves |
 |---|---|---|
-| `employees` | `email` unique; `code` unique | One account per email; one code per person; first-run setup can only succeed once (it inserts `EMP-0001`) |
+| `employees` | `email` unique; `code` unique | One account per email; one code per person; the first Admin can only be created once (`npm run create-admin` inserts `EMP-0001`) |
 | | `managerId`; `departmentId`; `status` | Team scope, filters |
 | `sessions` | `expiresAt` TTL; `employeeId` | Sessions expire by themselves; sign someone out everywhere |
 | `departments`, `schedules`, `holiday_calendars`, `leave_policies` | `nameKey` unique | No two with the same name (ignoring case and spaces) |
@@ -479,7 +481,7 @@ and makes every change to it a single write.
 | Adjust a balance, grant a year's allowance | One versioned write to the same account |
 | Correct a day | One update of the day that sets the corrected values and adds a history row carrying the request's id. It cannot apply twice: it skips a day whose history already has that request |
 | Deactivate or demote an Admin | One conditional removal from `meta.admins` that fails if it would empty the list. The employee record is changed only after it succeeds. `meta.admins` is rebuilt from the employee records on start-up |
-| First-run setup | One insert of the employee `EMP-0001`. A second setup, or two at once, hits the unique code |
+| The first Admin (`npm run create-admin`, D105) | One insert of the employee `EMP-0001`. A second run, or two at once, hits the unique code |
 
 **Where two documents are involved** (a request and the thing it changes), the request's
 status is the truth and the other document is made to match it:
@@ -921,8 +923,8 @@ result is cut to who the caller may see.
 | Area | Route | Who | Does |
 |---|---|---|---|
 | Public | `GET /health` | anyone | API and database up |
-| | `GET /meta` | anyone | Whether first-run setup is needed |
-| | `POST /setup` | anyone, once; in production only with the setup code from the server's settings | Creates the first Admin and the company. Refused for ever after |
+| | ~~`GET /meta`~~ | removed (D105) | Said whether first-run setup was needed |
+| | ~~`POST /setup`~~ | removed (D105) | Created the first Admin and the company. Now `npm run create-admin` does, from the command line |
 | | `POST /auth/login`, `POST /auth/logout` | anyone | Session cookie; throttled |
 | Me | `GET /me` | signed in | Own record with department and manager names, role, permissions, company settings, server time, counts (approvals waiting, unread announcements) |
 | | `PATCH /me/profile`, `POST /me/password` | signed in | Own phone; change password (ends other sessions) |
@@ -996,7 +998,7 @@ shown; a section appears in the phase that builds it. There are no dead links at
 
 | Page | What is on it |
 |---|---|
-| Sign in; first-run setup | Email and password; on an empty installation, company name, time zone and the first Admin |
+| Sign in | Email and password. The only page before signing in: there is no setup page (D105) |
 | Home (employee dashboard) | Today's date; who I am (name, code, department, manager, shift); today's status with check-in and check-out times; the action button (Check in → Check out, with Break when enabled), a live timer of time worked and the break time taken; late status; this month in six numbers (present, absent, half-days, late, leave, hours); leave balances; upcoming holidays; recent days; my pending correction and leave requests; announcements. Each block is small and links to its page |
 | Attendance | Month calendar with previous/next/today and a month and year picker, today marked; each day shows a status label with an icon, never colour alone; click a day for times, hours worked, flags, HR's note if any, history and "Ask for a correction". A list view of the same month. My late entries |
 | Leave | Balances per type; "Request leave" (type, dates, day part, reason, with the day count and the balance after shown before sending); my requests with status and cancel |
@@ -3017,3 +3019,66 @@ Tested:
 - The video was made again from the new screenshots: 11 min 27 s, 48.0 MB.
 
 Not verified: the narration by ear.
+
+**Vercel, and a security check for production** (asked for by the owner on 17 Dec 2026: "act as
+senior developer then run the project, also make our project Vercel CLI ready for production,
+check security and .env, JWT, DB URL, other important things"; see D104)
+
+Ran: the development app (on port 5175, as 5174 was taken by another project on this machine);
+it opened at first-run setup, because the development database `delta_hrms` was found empty.
+It was left empty, and everything below used databases of its own.
+
+Reviewed: settings and `.env` files (both git-ignored; the production file's setup code is 43
+characters; no value was printed), sessions (no JWT, see D104), passwords, the sign-in limit,
+CSRF, headers, caching, error output, logging of the database address, CSV export, the seed
+script, the startup steps, and the lockfile (it lists the Linux build packages Vercel needs).
+
+Changed: `backend/src/{startup,vercel,http/headers,serverless.test}.ts` (new),
+`backend/{build-vercel,serve-vercel}.mjs` (new), `vercel.json`, `.vercelignore` and
+`docs/deploy-vercel.md` (new); `app.ts`, `config.ts`, `db.ts`, `server.ts`,
+`production.ts` (+ tests), `http/security.ts`, `routes/auth.ts`, `routes/me.ts`,
+`services/admins.ts`, `services/leave.ts`, `seed/run.ts`, the root `package.json`, `.gitignore`,
+`README.md`, `backend/.env.production.example`, and `.claude/launch.json` (a second dev entry on 5175).
+
+Tested:
+- Typecheck clean. The suite: 656 of 656 tests (31 files), 12 of them new, in the machine's
+  time zone, in UTC (as on Vercel) and in Los Angeles time.
+- The Vercel build, served the way Vercel would (`npm run vercel:local`) against a sample
+  database: 30 checks passed. The page and the API carry the same CSP and headers; built files
+  are cached for a year, a missing one is a 404; app addresses open the app; the Admin signs in
+  with an HttpOnly, Secure, SameSite=Lax cookie; a request from another site is refused; the
+  eleventh wrong password is refused whatever address is claimed, and still is after a restart
+  (a new instance); with no database the API answers 503 without naming the address, the web
+  app still loads, and the next request tries again.
+- In the Browser pane, on that build: HR signed in and opened six pages with no console errors.
+- The build output holds no setting's value and no `.env` file.
+
+Not verified: a deployment on Vercel itself (it needs the owner's account and an Atlas
+database), and `npm audit` (not run: it sends the package list to the npm registry).
+
+**No setup page; the first Admin from the command line** (asked for by the owner on 17 Dec
+2026, with a screenshot of the setup page: "our project is not a SaaS application, it's just a
+customised HRMS of Any Items, so no need for this option, only a login page"; see D105)
+
+Changed: `backend/src/services/setup.ts` (now `createFirstAdmin`), `backend/src/cli/createAdmin.ts`
+(new), `routes/auth.ts` (only sign-in and sign-out are public), `config.ts`, `production.ts`,
+`startup.ts`, `testkit.ts`, `seed/run.ts`, comments in `db.ts`, `http/security.ts` and
+`services/employees.ts`; `shared/src/contract.ts` (MetaPayload and SetupInput removed) and a
+comment in `company.ts`; `frontend/src/App.tsx` and `pages/Login.tsx`; `pages/Setup.tsx` deleted;
+the scripts in both package.json files; `tools/walkthrough/film-server.ts`; the README, the
+two `.env` examples, `docs/deploy-vercel.md` and `docs/workflow-guide.md`. The walkthrough
+video never showed the setup page, so it stands.
+
+Tested:
+- Typecheck clean; 651 of 651 tests pass (backend 322, the rest 329), in the machine time zone and in UTC (in UTC the timed "month for 500 people" report once took 14 s while the dev server and a build shared the machine; it passed alone and in a second full run). `npm run build:vercel` builds, and the function has no setup route left. There were 656: the tests of the setup code's checks went with it. The setup tests became tests of
+  `createFirstAdmin`: it checks what it is given, one of two runs at once wins, the Admin then
+  signs in on the sign-in page, and it is refused for ever after. `GET /api/meta` and
+  `POST /api/setup` now answer 401 like any address that needs a session.
+- `npm run create-admin` on scratch databases: without a terminal it refuses a missing name, a
+  short password and a wrong time zone, creates the company and EMP-0001 (scrypt digest, audit
+  entry "from the command line"), and refuses a second run; names with spaces come through npm
+  on Windows whole. In a real terminal it asks with "[Any Items]" as the default, the password
+  prompt shows nothing, and Ctrl+C at a question or at the password stops with "Stopped.
+  Nothing was created." Typing a password into the hidden prompt was not tried: the terminal
+  tool cannot type into a running program.
+- In the Browser pane: the sign-in page on an empty database, and /setup no longer exists.

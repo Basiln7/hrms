@@ -339,7 +339,7 @@ Anita can do everything HR can, plus three things only an Admin can do:
 - **Audit log:** every HR and Admin action, who did it, when, and what changed. It cannot be
   edited. It can be searched, and filtered by part of the HRMS, by who did it, and by dates.
 
-The very first Admin is created when the HRMS is set up on a new server (first-run setup).
+The very first Admin is created by whoever runs the server, once, with `npm run create-admin`. The web app itself only signs people in.
 
 ---
 

@@ -3,8 +3,8 @@
 A basic HRMS for Any Items: attendance, a work schedule per employee, holidays, leave, attendance
 corrections, announcements and reports.
 
-**It was built in ten phases, and all ten are done.** What it does: first-run setup, sign-in
-and sign-out, four roles with their permissions enforced by the API, employees and
+**It was built in ten phases, and all ten are done.** What it does: sign-in and
+sign-out (the first Admin is created from the command line; there is no setup page), four roles with their permissions enforced by the API, employees and
 departments, a work schedule per employee with its history, check-in, check-out and breaks
 from the home page with a live timer, the attendance calendar month by month for yourself and
 for the people you may see, holiday calendars and each person's holidays, attendance
@@ -80,8 +80,19 @@ Then open http://localhost:5174.
 
 ### The first time
 
-An installation with nobody in it shows **Set up your HRMS**: name the company, choose its
-time zone and create the first Admin. It works once; after that the page is closed for good.
+This is Any Items' own HRMS, not a service others sign up to, so the web app has only a
+sign-in page. Whoever runs the server creates the company and its first Admin once, from the
+command line:
+
+```bash
+npm run create-admin
+```
+
+It asks for the company name (Any Items unless changed), its time zone, the Admin's name and
+email, and a password, which is not shown as it is typed. It works only on a database with
+nobody in it; after that the Admin adds everyone else from **Employees**. To run it against
+another database (the live one, for example), put that `MONGODB_URI` in a file and add
+`-- --env <file>`.
 
 To look around with people already in it instead, fill the database with the sample company:
 
@@ -135,11 +146,16 @@ Run these from the project root.
 | `npm run typecheck` | Type-checks all three packages |
 | `npm run build` | Type-checks, then builds the web app into `frontend/dist` and the API into `backend/dist/server.js` |
 | `npm start` | Runs the built server in production mode: the API and the web app on one port. Needs `npm run build` first |
-| `npm run secret` | Prints a long random value, for `SETUP_CODE` |
+| `npm run build:vercel` | Builds for Vercel into `.vercel/output`: the web app, the API as one function, and the routes and headers. Vercel runs it too (see [docs/deploy-vercel.md](docs/deploy-vercel.md)) |
+| `npm run vercel:local -- --env <file>` | Serves that build on http://localhost:4400 the way Vercel would, to try it before deploying |
+| `npm run create-admin` | Creates the company and its first Admin on an empty database. Asks for each value; the password is not shown. Add `-- --env <file>` to use another database's settings |
 | `npm run seed` | Fills an empty database with the sample company |
 | `npm run seed -- --reset` | Wipes this app's database and fills it again |
 | `npm run seed -- --history` | With either of the two above: also three weeks of sample attendance |
-| `npm run seed -- --wipe` | Wipes this app's database and leaves it empty, to go through first-run setup again |
+| `npm run seed -- --wipe` | Wipes this app's database and leaves it empty (then `npm run create-admin`) |
+
+`--reset` and `--wipe` delete the whole database. When `MONGODB_URI` points at another machine
+(which may be the live one) they refuse unless `--remote` is added as well.
 
 The sample holidays are in `DEMO_HOLIDAYS` in `backend/src/seed/demo.ts`: days that fall on the
 same date every year, entered for last year, this year and next. The sample leave is in
@@ -435,7 +451,7 @@ people's attendance.
 ## Security, in short
 
 - Every route needs a signed-in session unless it is on a short public list (health check,
-  first-run setup, sign in, sign out). New routes are protected by default, and a test walks
+  sign in, sign out). There is no setup page. New routes are protected by default, and a test walks
   every route and expects 401 without a session.
 - The session is an httpOnly cookie holding a random token; the database stores only its
   hash. Signing out, a password change or deactivation ends sessions on the server.
@@ -506,9 +522,8 @@ hosting platform's own settings page works with no file at all. Copy
 |---|---|---|
 | `MONGODB_URI` | required | Where MongoDB is, with its user and password: `mongodb+srv://USER:PASSWORD@…` or `mongodb://USER:PASSWORD@HOST:27017` |
 | `MONGODB_DB` | `delta_hrms` | The database this app keeps to |
-| `WEB_ORIGIN` | required | The https address people open. Requests that change anything are accepted only from it |
-| `SETUP_CODE` | for first-run setup | Asked for when the first Admin is created. At least 16 characters; `npm run secret` prints one. Remove it afterwards |
-| `TRUST_PROXY` | usually `1` | How many proxies are in front (the one that provides HTTPS counts) |
+| `WEB_ORIGIN` | required (on Vercel, the project's own addresses unless set) | The https address people open. Requests that change anything are accepted only from it |
+| `TRUST_PROXY` | usually `1` (on Vercel, `1` by itself) | How many proxies are in front (the one that provides HTTPS counts) |
 | `API_PORT` | `4200`, or the platform's `PORT` | The port to listen on |
 | `SESSION_DAYS` | `30` | How long "remember me" lasts |
 | `NODE_ENV` | `production` | The built server is production unless told otherwise |
@@ -516,13 +531,13 @@ hosting platform's own settings page works with no file at all. Copy
 There is no JWT secret and no cookie secret. A session is a random token in an httpOnly,
 Secure cookie; the database keeps only its hash, and signing out, a password change or
 deactivation ends it on the server. Nothing is signed, so there is no signing key to keep.
-The secrets are `MONGODB_URI` (it carries the database password) and `SETUP_CODE`.
+The one secret is `MONGODB_URI`: it carries the database password.
 
 The server refuses to start when `MONGODB_URI` or `WEB_ORIGIN` is missing, when the address
-is not a MongoDB one, or when the setup code is too short, and says which. It never prints a
+is not a MongoDB one, and says which. It never prints a
 setting's value. When it starts in production it also lists what should be put right before
-going live: a database address with no user, an address that is not https, no `TRUST_PROXY`
-behind HTTPS, a setup code left in place after setup.
+going live: a database address with no user, a database reached without TLS, an address that
+is not https, no `TRUST_PROXY` behind HTTPS, a `SETUP_CODE` left over from the old setup page.
 
 ### Going live
 
@@ -532,9 +547,9 @@ behind HTTPS, a setup code left in place after setup.
 2. **HTTPS.** Put the server behind a proxy or a platform that provides it. Set `WEB_ORIGIN`
    to the https address and `TRUST_PROXY` to the number of proxies. The session cookie is
    marked Secure, so over plain http nobody could stay signed in.
-3. **The first Admin.** Set `SETUP_CODE`, start the server, open the address and set up the
-   company. Then remove `SETUP_CODE` and restart. Without a code, setup is switched off, so a
-   fresh address cannot be claimed by whoever finds it first.
+3. **The first Admin.** Run `npm run create-admin -- --env <file>` from a checkout of the
+   code, with the live `MONGODB_URI` in that file. There is no setup page, so a fresh address
+   cannot be claimed by whoever finds it first: it only offers sign-in.
 4. **Watching it.** `GET /api/health` answers 200 when the API and MongoDB both answer, and
    503 when the API is up and cannot reach its data.
 5. **Keeping it running.** Run it under something that starts it again if it stops (the
@@ -550,12 +565,25 @@ To rehearse on your own machine, `npm run build` and `npm start` with a
 
 The sample company cannot be created in production: `npm run seed` refuses.
 
+### On Vercel
+
+`vercel.json` and `npm run build:vercel` make the project deployable with the Vercel CLI
+(`vercel`, `vercel --prod`) or from GitHub. The web app is served by Vercel, the API runs as
+one Vercel Function under `/api`, and MongoDB Atlas holds the records. Settings go in the
+project's Environment Variables; the CLI never uploads a `.env` file (`.vercelignore`). The
+step-by-step guide, the settings to add and the limits to know are in
+[docs/deploy-vercel.md](docs/deploy-vercel.md).
+
+What changes for serverless is handled in the code: the sign-in limit is kept in MongoDB so
+every instance counts together; an instance connects on its first request and answers 503
+(and tries again next time) if the database cannot be reached; and what a new instance does as
+it starts is only what is safe while other instances are answering requests.
+
 Before going live, run `npm audit` and read what it says about the packages. It was not
 run while building this, because it sends the list of packages to the npm registry.
 
 ## Known limits
 
-- One server is assumed: the sign-in throttle is kept in memory.
 - No emails are sent. A temporary password has to be passed on by HR.
 - People are added one at a time; there is no import from a file yet.
 - Who may see whom, and every report later, follows today's organisation: a manager sees the

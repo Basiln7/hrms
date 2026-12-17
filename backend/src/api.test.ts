@@ -1,11 +1,12 @@
 /*
- * End-to-end tests of the foundation (Phase 1) against a real MongoDB: first-run setup,
- * sign-in, sessions, roles, the guards. The set-up they share with the other API test files
+ * End-to-end tests of the foundation (Phase 1) against a real MongoDB: the first Admin
+ * (npm run create-admin), sign-in, sessions, roles, the guards. The set-up they share with the other API test files
  * is in testkit.ts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { can, OWN_RECORD_MESSAGE, PASSWORD_CHANGE_REQUIRED, permissionsOf, type CompanySettings, type ErrorPayload, type MePayload, type MetaPayload } from '@delta-hrms/shared';
-import { as, boot, Client, emailOf, everythingAnswered, idOf, mod, reachable, resetToSample, SETUP_CODE, shutdown, signIn, WEB_ORIGIN } from './testkit';
+import { ZodError } from 'zod';
+import { can, OWN_RECORD_MESSAGE, PASSWORD_CHANGE_REQUIRED, permissionsOf, type CompanySettings, type ErrorPayload, type MePayload } from '@delta-hrms/shared';
+import { as, boot, Client, emailOf, everythingAnswered, idOf, mod, reachable, resetToSample, shutdown, signIn, WEB_ORIGIN } from './testkit';
 
 beforeAll(() => boot('foundation'));
 afterAll(shutdown);
@@ -17,68 +18,52 @@ describe.skipIf(!reachable)('the API', () => {
     expect(body).toMatchObject({ ok: true, database: 'connected' });
   });
 
-  describe('first-run setup', () => {
-    const setup = (over: Record<string, unknown> = {}) => ({ companyName: 'Delta', timeZone: 'Asia/Kolkata', name: 'First Admin', email: 'first@delta.test', password: 'a-good-password', setupCode: SETUP_CODE, ...over });
+  describe('the first Admin, created from the command line (npm run create-admin)', () => {
+    const input = (over: Record<string, unknown> = {}) => ({ companyName: 'Any Items', timeZone: 'Asia/Kolkata', name: 'First Admin', email: 'first@delta.test', password: 'a-good-password', ...over });
+    const create = async (over: Record<string, unknown> = {}) => (await import('./services/setup')).createFirstAdmin(input(over));
 
-    it('says setup is needed, and that it wants the code', async () => {
-      const { body } = await new Client().get<MetaPayload>('/meta');
-      expect(body).toEqual({ setupNeeded: true, setupCodeRequired: true, setupAvailable: true });
-    });
-
-    it('refuses setup without the code or with the wrong one, and creates nobody', async () => {
-      const { setupCode: _none, ...withoutCode } = setup();
-      expect((await new Client().post('/setup', withoutCode)).status).toBe(403);
-      expect((await new Client().post('/setup', setup({ setupCode: 'a-wrong-setup-code-entirely' }))).status).toBe(403);
+    it('has no page and no address in the web app: there is only signing in', async () => {
+      // Both answer like any address that needs a session.
+      expect((await new Client().get('/meta')).status).toBe(401);
+      expect((await new Client().post('/setup', { ...input(), setupCode: 'anything-at-all-here' })).status).toBe(401);
       expect(await mod.db().employees.countDocuments()).toBe(0);
     });
 
     it('checks what it is given before creating anyone', async () => {
-      const zone = await new Client().post<ErrorPayload>('/setup', setup({ timeZone: 'India' }));
-      expect(zone.status).toBe(422);
-      expect(zone.body.fields).toHaveProperty('timeZone');
-      const short = await new Client().post<ErrorPayload>('/setup', setup({ password: 'short' }));
-      expect(short.status).toBe(400);
-      expect(short.body.fields).toHaveProperty('password');
-      const extra = await new Client().post('/setup', setup({ role: 'Admin' }));
-      expect(extra.status).toBe(400);
-      const noCompany = await new Client().post<ErrorPayload>('/setup', setup({ companyName: ' ' }));
-      expect(noCompany.status).toBe(400);
+      await expect(create({ timeZone: 'India' })).rejects.toMatchObject({ status: 422, fields: { timeZone: expect.any(String) } });
+      await expect(create({ password: 'short' })).rejects.toBeInstanceOf(ZodError);
+      await expect(create({ role: 'Admin' })).rejects.toBeInstanceOf(ZodError);
+      await expect(create({ companyName: ' ' })).rejects.toBeInstanceOf(ZodError);
+      await expect(create({ email: 'not-an-email' })).rejects.toBeInstanceOf(ZodError);
       expect(await mod.db().employees.countDocuments()).toBe(0);
     });
 
-    it('lets exactly one of two setups arriving together win', async () => {
-      const first = new Client();
-      const second = new Client();
-      const results = await Promise.all([
-        first.post('/setup', setup({ email: 'first@delta.test', companyName: 'Delta One' })),
-        second.post('/setup', setup({ email: 'second@delta.test', companyName: 'Delta Two', name: 'Second Admin' })),
-      ]);
-      expect(results.map((r) => r.status).sort()).toEqual([204, 409]);
+    it('lets exactly one of two runs arriving together win', async () => {
+      const results = await Promise.allSettled([create({ email: 'first@delta.test', companyName: 'Any Items One' }), create({ email: 'second@delta.test', companyName: 'Any Items Two', name: 'Second Admin' })]);
+      expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((r) => r.status === 'rejected')).toMatchObject({ reason: { status: 409 } });
 
       const people = await mod.db().employees.find().toArray();
       expect(people).toHaveLength(1);
       const admin = people[0]!;
       expect(admin).toMatchObject({ code: 'EMP-0001', role: 'Admin', status: 'active', mustChangePassword: false });
 
-      // The company is the winner's, not overwritten by the one who lost.
-      const winner = results[0]!.status === 204 ? first : second;
-      const loser = winner === first ? second : first;
-      const me = await winner.get<MePayload>('/me');
-      expect(me.status).toBe(200);
+      // The Admin signs in on the sign-in page with the password chosen, and the company is the winner's.
+      const client = new Client();
+      expect((await client.post('/auth/login', { email: admin.email, password: 'a-good-password' })).status).toBe(204);
+      const me = await client.get<MePayload>('/me');
       expect(me.body.employee.email).toBe(admin.email);
-      expect(me.body.company.name).toBe(admin.email === 'first@delta.test' ? 'Delta One' : 'Delta Two');
+      expect(me.body.company.name).toBe(admin.email === 'first@delta.test' ? 'Any Items One' : 'Any Items Two');
       expect(me.body.company.timeZone).toBe('Asia/Kolkata');
-      expect((await loser.get('/me')).status).toBe(401);
 
       expect((await mod.db().meta.findOne({ _id: 'admins' }))?.value).toEqual([admin._id]);
-      const audit = await mod.db().audit.find({ action: 'setup.completed' }).sort({ $natural: 1 }).toArray();
+      const audit = await mod.db().audit.find({ action: 'setup.completed' }).toArray();
       expect(audit).toHaveLength(1);
       expect(audit[0]!.actor?.id).toBe(admin._id);
     });
 
-    it('is closed for ever after', async () => {
-      expect((await new Client().post('/setup', setup({ email: 'third@delta.test' }))).status).toBe(409);
-      expect((await new Client().get<MetaPayload>('/meta')).body.setupNeeded).toBe(false);
+    it('is refused for ever after', async () => {
+      await expect(create({ email: 'third@delta.test' })).rejects.toMatchObject({ status: 409 });
       expect(await mod.db().employees.countDocuments()).toBe(1);
     });
   });

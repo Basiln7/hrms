@@ -199,7 +199,7 @@ export async function settleLeaveUnfinished(graceMs = 0): Promise<number> {
 }
 
 /** A request still on its way may be a few moments old; one older than this was abandoned. */
-const SUBMITTING_GRACE_MS = 60_000;
+export const SUBMITTING_GRACE_MS = 60_000;
 
 /** The request, if the caller may decide it. Their own is refused; one that is not theirs to decide does not exist for them. */
 async function decidable(ctx: RequestContext, id: string, org: readonly OrgNode[]): Promise<LeaveRequest> {

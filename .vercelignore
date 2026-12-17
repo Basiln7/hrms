@@ -1,0 +1,18 @@
+# What `vercel` (the CLI) does not upload from this folder. Vercel's own list leaves out
+# node_modules and .vercel, but not .env files: these lines keep every settings file on this
+# machine. On Vercel, settings come from the project's Environment Variables.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+
+# Built here, built again there. (Vercel leaves out .vercel by itself.)
+node_modules
+dist
+*.tsbuildinfo
+
+# Not part of the app: the walkthrough's tools and its 48 MB video, and editor settings.
+tools
+docs/video
+.claude

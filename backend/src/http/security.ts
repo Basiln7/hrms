@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { config } from '../config';
+import { db, isDuplicateKey } from '../db';
 import { forbidden, tooManyRequests } from './errors';
 
 /**
@@ -19,34 +21,51 @@ export function sameOriginOnly(req: Request, _res: Response, next: NextFunction)
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
-const attempts = new Map<string, { count: number; resetAt: number }>();
+
+/** The stored name of a count: a digest, so the collection holds no email or address. */
+const attemptId = (key: string) => createHash('sha256').update(key).digest('hex');
+
+/**
+ * Counts one attempt and returns the count in the current window. One write: a window that is
+ * over starts again at 1, and two attempts at the same moment are both counted. Two first
+ * attempts can race to create the count; the loser of that race simply counts again.
+ */
+async function countAttempt(key: string): Promise<number> {
+  const now = new Date();
+  const open = { $gt: ['$resetAt', now] };
+  for (let round = 0; ; round += 1) {
+    try {
+      const doc = await db().loginAttempts.findOneAndUpdate(
+        { _id: attemptId(key) },
+        [{ $set: { count: { $cond: [open, { $add: ['$count', 1] }, 1] }, resetAt: { $cond: [open, '$resetAt', new Date(now.getTime() + WINDOW_MS)] } } }],
+        { upsert: true, returnDocument: 'after' },
+      );
+      return doc?.count ?? 1;
+    } catch (error) {
+      if (round > 0 || !isDuplicateKey(error)) throw error;
+    }
+  }
+}
 
 /**
  * Slows down password guessing: ten tries per address and email, then a 15-minute wait. A
  * successful sign-in clears the count. The same limit, counted per person, guards the
- * "current password" asked for when changing it, and per address guards the setup code.
+ * "current password" asked for when changing it.
  *
  * Each attempt is counted when it arrives, before the (deliberately slow) password check.
  * Counting only after a wrong answer would let a burst of parallel guesses all be checked
  * before the first one was recorded.
  *
- * Kept in memory, which is right for one server; several servers would need a shared store.
+ * The counts are kept in MongoDB, so the limit holds however many copies of the server are
+ * running: several servers behind a load balancer, or the many short-lived instances of a
+ * serverless deployment, where a count kept in memory would start again on every new instance.
  */
 export const loginLimiter = {
-  /** Records an attempt, or refuses it when this address and email have used up their tries. */
-  attempt(key: string) {
-    const now = Date.now();
-    let entry = attempts.get(key);
-    if (!entry || entry.resetAt <= now) {
-      entry = { count: 0, resetAt: now + WINDOW_MS };
-      attempts.set(key, entry);
-    }
-    if (entry.count >= MAX_ATTEMPTS) throw tooManyRequests('Too many sign-in attempts. Please wait a few minutes and try again.');
-    entry.count += 1;
-    // Opportunistic clean-up so the map cannot grow without bound.
-    if (attempts.size > 5000) for (const [k, v] of attempts) if (v.resetAt <= now) attempts.delete(k);
+  /** Records an attempt, or refuses it when this key has used up its tries. */
+  async attempt(key: string) {
+    if ((await countAttempt(key)) > MAX_ATTEMPTS) throw tooManyRequests('Too many sign-in attempts. Please wait a few minutes and try again.');
   },
-  succeed(key: string) {
-    attempts.delete(key);
+  async succeed(key: string) {
+    await db().loginAttempts.deleteOne({ _id: attemptId(key) });
   },
 };

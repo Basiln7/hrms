@@ -23,7 +23,6 @@ const CONTROL_PORT = 4322;
 process.env.NODE_ENV = 'test';
 process.env.MONGODB_DB = FILM_DB;
 process.env.WEB_ORIGIN = `http://localhost:${PORT}`;
-process.env.SETUP_CODE = 'film-setup-code-not-used-here';
 
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const WEB_DIST = root('frontend/dist');
