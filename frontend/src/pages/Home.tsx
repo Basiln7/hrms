@@ -106,7 +106,7 @@ export default function Home() {
         <section className="card" aria-labelledby="home-me">
           <div className="card-head">
             <div className="person">
-              <Avatar name={employee.name} size={48} />
+              <Avatar name={employee.name} person={employee} size={48} />
               <div className="person-main">
                 <b id="home-me">{employee.name}</b>
                 <span>{employee.designation || 'No designation set'}</span>

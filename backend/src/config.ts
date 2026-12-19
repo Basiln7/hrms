@@ -19,6 +19,9 @@ for (const name of envFilesFor({ built, test: process.env.NODE_ENV === 'test' })
   }
 }
 
+/** A setting left empty ("R2_BUCKET=") is a setting not given. */
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), schema.optional());
+
 const parsed = z
   .object({
     // The built server is for production unless it is told otherwise: forgetting to say so
@@ -26,6 +29,11 @@ const parsed = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default(built ? 'production' : 'development'),
     /** The port the API listens on. */
     API_PORT: z.coerce.number().int().positive().optional(),
+    /**
+     * The network address it listens on: 127.0.0.1 behind a proxy on the same machine (Caddy on a
+     * VPS, docs/deploy-vps.md), so nothing reaches it except through the proxy. Unset, every address.
+     */
+    API_HOST: optional(z.string().trim().min(1)),
     /** What hosting platforms set. Honoured in production only: see `port` below. */
     PORT: z.coerce.number().int().positive().optional(),
     MONGODB_URI: z.string().min(1).optional(),
@@ -35,6 +43,23 @@ const parsed = z
     SESSION_DAYS: z.coerce.number().positive().default(30),
     /** How many proxies stand between the browser and this server. See `trustProxy` below. */
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).optional(),
+    /**
+     * When the web app is on Vercel and this server is the API alone (docs/deploy-vps.md): the
+     * secret Vercel adds to every request it forwards here. With it, this server answers only
+     * requests that carry it, and serves no web app of its own.
+     */
+    PROXY_SECRET: optional(z.string().trim().min(32, 'should be at least 32 characters long: docs/deploy-vps.md shows how to make one')),
+    // Where photos and CVs are kept (plan.md D107). With these, in a private Cloudflare R2
+    // bucket; without them, in MongoDB beside the records. See docs/deploy-vercel.md.
+    R2_ACCOUNT_ID: optional(z.string().trim().regex(/^[0-9a-f]{32}$/i, 'should be the 32-character Account ID shown on the R2 page')),
+    R2_ACCESS_KEY_ID: optional(z.string().trim().min(1)),
+    R2_SECRET_ACCESS_KEY: optional(z.string().trim().min(1)),
+    R2_BUCKET: optional(z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'should be the bucket’s name: 3 to 63 lowercase letters, digits and hyphens')),
+    /**
+     * Only for a bucket in a jurisdiction, such as the EU's (https://<account>.eu.r2.cloudflarestorage.com),
+     * or an S3-compatible store on this machine for trying things out: plain http only there.
+     */
+    R2_ENDPOINT: optional(z.url().refine((address) => /^https:\/\//i.test(address) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(address), 'should start with https://')),
   })
   .safeParse(process.env);
 
@@ -59,6 +84,30 @@ if (missing.length > 0) throw new Error(`Set ${missing.join(' and ')} before sta
 
 if (env.MONGODB_URI && !readMongoAddress(env.MONGODB_URI).valid) throw new Error('MONGODB_URI must start with mongodb:// or mongodb+srv://. See backend/.env.example.');
 
+/** The R2 bucket photos and CVs go to, when it is set up. The key and secret are never printed. */
+export interface R2Settings {
+  endpoint: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+function r2Settings(): R2Settings | null {
+  const given = (['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_ENDPOINT'] as const).filter((name) => env[name]);
+  if (given.length === 0) return null;
+  // Half a setup would send files nowhere: say what is missing (never a value) rather than guess.
+  const missing: string[] = (['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'] as const).filter((name) => !env[name]);
+  if (!env.R2_ACCOUNT_ID && !env.R2_ENDPOINT) missing.unshift('R2_ACCOUNT_ID');
+  if (missing.length > 0) throw new Error(`Photos and CVs go to R2 only with all of its settings: set ${missing.join(', ')} as well, or remove the R2 settings to keep them in MongoDB. See docs/deploy-vercel.md.`);
+  return {
+    endpoint: env.R2_ENDPOINT ?? `https://${env.R2_ACCOUNT_ID!.toLowerCase()}.r2.cloudflarestorage.com`,
+    bucket: env.R2_BUCKET!,
+    accessKeyId: env.R2_ACCESS_KEY_ID!,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
+  };
+}
+const r2 = r2Settings();
+
 
 export const config = {
   env: env.NODE_ENV,
@@ -68,6 +117,8 @@ export const config = {
   // development PORT belongs to whatever starts the web app (Vite, a preview tool), and the
   // API taking it would put both on one port: there it listens on API_PORT or 4200.
   port: env.API_PORT ?? (isProduction ? env.PORT : undefined) ?? 4200,
+  /** The address to listen on, or null for all of them. */
+  host: env.API_HOST ?? null,
   mongoUri: env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017',
   dbName: env.MONGODB_DB,
   webOrigins: (webOrigin ?? 'http://localhost:5174').split(',').map((origin) => origin.trim()).filter(Boolean),
@@ -80,4 +131,8 @@ export const config = {
   trustProxy: env.TRUST_PROXY ?? (env.NODE_ENV === 'development' || vercel ? 1 : 0),
   /** Running as a Vercel function (see vercel.ts). */
   vercel,
+  /** The secret a request must carry to be answered, when the web app's host forwards to this server; null otherwise. */
+  proxySecret: env.PROXY_SECRET ?? null,
+  /** Where photos and CVs go: an R2 bucket, or null for MongoDB (see storage.ts). */
+  r2,
 } as const;

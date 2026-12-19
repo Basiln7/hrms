@@ -16,6 +16,9 @@
 .modal {
   width: 100%;
   max-width: var(--modal-w, 560px);
+  /* A grid item grows to fit its widest content unless told otherwise: a wide table inside
+     scrolls in its own box instead of pushing the dialog off a phone screen. */
+  min-width: 0;
   border-radius: 20px;
   background: var(--surface);
   border: 1px solid var(--line);

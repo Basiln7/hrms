@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Building2, ChevronRight, Search, UserPlus, UsersRound } from 'lucide-react';
+import { Building2, ChevronRight, FileSpreadsheet, Search, UserPlus, UsersRound } from 'lucide-react';
 import { EMPLOYEE_STATUS, ROLE_INFO, ROLES, type DepartmentRow, type EmployeeRow, type Page, type TemporaryPasswordPayload } from '@delta-hrms/shared';
 import { FlagBadges, StatusBadge, timesOf } from '../components/attendance';
 import { LoadError, SkeletonRows, TemporaryPasswordDialog } from '../components/states';
@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { queryOf, useLoad } from '../lib/useLoad';
 import { DepartmentsDialog } from './people/dialogs';
 import { EmployeeForm } from './people/EmployeeForm';
+import { ImportDialog } from './people/ImportDialog';
 
 /** The team list has one column more: each person's day today. */
 const COLUMNS = 6;
@@ -49,6 +50,7 @@ export default function People({ team = false }: { team?: boolean }) {
   const departments = useLoad<DepartmentRow[]>('/departments');
   const [adding, setAdding] = useState(false);
   const [editingDepartments, setEditingDepartments] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [created, setCreated] = useState<TemporaryPasswordPayload | null>(null);
 
   const page = list.data;
@@ -66,6 +68,9 @@ export default function People({ team = false }: { team?: boolean }) {
           <div className="head-actions">
             <button type="button" className="btn ghost" onClick={() => setEditingDepartments(true)}>
               <Building2 size={17} /> Departments
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setImporting(true)}>
+              <FileSpreadsheet size={17} /> Import
             </button>
             <button type="button" className="btn" onClick={() => setAdding(true)}>
               <UserPlus size={17} /> Add employee
@@ -125,7 +130,23 @@ export default function People({ team = false }: { team?: boolean }) {
           ) : team ? (
             <Empty icon={<UsersRound size={30} />} title="Nobody reports to you yet" body="People who report to you appear here." />
           ) : (
-            <Empty icon={<UsersRound size={30} />} title="No employees yet" body="Add the first person to get started." action={manage ? <button type="button" className="btn" onClick={() => setAdding(true)}>Add employee</button> : undefined} />
+            <Empty
+              icon={<UsersRound size={30} />}
+              title="No employees yet"
+              body="Add the first person, or import everyone from a spreadsheet."
+              action={
+                manage ? (
+                  <span className="actions">
+                    <button type="button" className="btn ghost" onClick={() => setImporting(true)}>
+                      Import
+                    </button>
+                    <button type="button" className="btn" onClick={() => setAdding(true)}>
+                      Add employee
+                    </button>
+                  </span>
+                ) : undefined
+              }
+            />
           )
         ) : (
           <div className="table-wrap">
@@ -149,7 +170,7 @@ export default function People({ team = false }: { team?: boolean }) {
                     <tr key={e.id} className="clickable" onClick={() => open(e.id)}>
                       <td>
                         <div className="cell-person">
-                          <Avatar name={e.name} />
+                          <Avatar name={e.name} person={e} />
                           <div>
                             <Link to={`/employees/${e.id}`} state={{ from: team ? 'team' : 'employees' }} onClick={(event) => event.stopPropagation()}>
                               {e.name}
@@ -207,6 +228,7 @@ export default function People({ team = false }: { team?: boolean }) {
           }}
         />
       )}
+      {importing && <ImportDialog onClose={() => setImporting(false)} onImported={list.reload} />}
       {editingDepartments && (
         <DepartmentsDialog
           onClose={() => setEditingDepartments(false)}

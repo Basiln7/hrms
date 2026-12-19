@@ -1,6 +1,7 @@
 import { config } from './config';
 import { connect, db } from './db';
 import { productionWarnings } from './production';
+import { objectStore } from './storage';
 import { ensureAdmins, rebuildAdmins } from './services/admins';
 import { settleUnfinished } from './services/corrections';
 import { settleLeaveUnfinished, SUBMITTING_GRACE_MS } from './services/leave';
@@ -39,6 +40,16 @@ export async function startServices({ serverless }: StartOptions): Promise<void>
   // sending it right now, so a serverless instance leaves alone any younger than the grace period.
   const leaveSettled = await settleLeaveUnfinished(serverless ? SUBMITTING_GRACE_MS : 0);
   if (leaveSettled > 0) console.log(`[api] Finished ${leaveSettled} leave ${leaveSettled === 1 ? 'request' : 'requests'} that had been left half way.`);
+
+  // Where photos and CVs go, said once, with what is still to move when R2 was set up later.
+  const bucket = objectStore();
+  if (bucket) {
+    const inMongo = await db().employeeFiles.countDocuments({ data: { $exists: true } });
+    const leftovers = await db().fileLeftovers.estimatedDocumentCount();
+    console.log(`[api] Photos and CVs go to ${bucket.description}.${inMongo > 0 ? ` ${inMongo} are still in MongoDB: npm run files-to-r2 moves them.` : ''}${leftovers > 0 ? ` ${leftovers} old ones could not be deleted from the bucket: npm run files-to-r2 deletes them.` : ''}`);
+  }
+
+  if (config.proxySecret) console.log('[api] Answers only requests forwarded by the web app’s host (PROXY_SECRET); the web app is served there.');
 
   if ((await db().employees.estimatedDocumentCount()) === 0) console.log('[api] Nobody exists yet. Create the company and its first Admin with: npm run create-admin');
 

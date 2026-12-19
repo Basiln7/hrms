@@ -5,7 +5,7 @@ corrections, announcements and reports.
 
 **It was built in ten phases, and all ten are done.** What it does: sign-in and
 sign-out (the first Admin is created from the command line; there is no setup page), four roles with their permissions enforced by the API, employees and
-departments, a work schedule per employee with its history, check-in, check-out and breaks
+departments (added one by one or imported from a spreadsheet, each with a profile photo and a CV), a work schedule per employee with its history, check-in, check-out and breaks
 from the home page with a live timer, the attendance calendar month by month for yourself and
 for the people you may see, holiday calendars and each person's holidays, attendance
 corrections with approval, leave (kinds, policies given yearly or month by month, balances,
@@ -146,9 +146,10 @@ Run these from the project root.
 | `npm run typecheck` | Type-checks all three packages |
 | `npm run build` | Type-checks, then builds the web app into `frontend/dist` and the API into `backend/dist/server.js` |
 | `npm start` | Runs the built server in production mode: the API and the web app on one port. Needs `npm run build` first |
-| `npm run build:vercel` | Builds for Vercel into `.vercel/output`: the web app, the API as one function, and the routes and headers. Vercel runs it too (see [docs/deploy-vercel.md](docs/deploy-vercel.md)) |
-| `npm run vercel:local -- --env <file>` | Serves that build on http://localhost:4400 the way Vercel would, to try it before deploying |
+| `npm run build:vercel` | Builds for Vercel into `.vercel/output`: the web app, the API as one function, and the routes and headers. Vercel runs it too (see [docs/deploy-vercel.md](docs/deploy-vercel.md)). With `HRMS_API_URL` set, the web app only, forwarding `/api` to the API on its own server ([docs/deploy-vps.md](docs/deploy-vps.md)) |
+| `npm run vercel:local -- --env <file>` | Serves that build on http://localhost:4400 the way Vercel would, to try it before deploying. A web-only build forwards `/api` as Vercel would, with `PROXY_SECRET` from the file |
 | `npm run create-admin` | Creates the company and its first Admin on an empty database. Asks for each value; the password is not shown. Add `-- --env <file>` to use another database's settings |
+| `npm run files-to-r2` | Moves the photos and CVs kept in MongoDB into the R2 bucket, checking each one, and deletes old files the bucket still holds. Needs the R2 settings; add `-- --env <file>` for another database's. Safe to run again |
 | `npm run seed` | Fills an empty database with the sample company |
 | `npm run seed -- --reset` | Wipes this app's database and fills it again |
 | `npm run seed -- --history` | With either of the two above: also three weeks of sample attendance |
@@ -189,6 +190,19 @@ are enforced on the server:
 - Adding someone makes their employee code (EMP-0014, …) and a temporary password, which is
   shown once for HR to pass on. They choose their own at first sign-in. Resetting a password
   does the same and signs them out everywhere.
+- **Import** (on Employees) adds many people from a spreadsheet: download the template, put
+  one person on each row (at most 200), save it as **CSV UTF-8** and choose it. Every row is
+  checked first, and every problem is listed with its row number; nobody is added until the
+  whole file is right. Each person is then added as **Add employee** would add them, and their
+  temporary passwords are shown once, with a download of everyone's sign-in details.
+- **Profile photo.** HR clicks the photo (or initials) on a person's page, chooses a picture
+  (JPEG, PNG or WebP) and frames it in a circle. It is saved as a 512 × 512 JPEG without the
+  camera's details, and shown wherever the person is, to whoever may see them.
+- **CV.** Under **Documents** on a person's page: a PDF or Word file of up to 10 MB (4 MB
+  when the API runs on Vercel), with a bar showing how far it has got as it is sent, to
+  download, replace or remove. Only HR, Admin and the person see it, not their manager; the
+  person downloads it from **My profile**. The audit log records each one added or removed,
+  and each download by someone other than its owner.
 - HR adds and changes Employees and Managers. Only an Admin gives the HR and Admin roles or
   changes an HR or Admin account. A manager must be a Manager, HR or Admin, and nobody can
   end up above their own manager.
@@ -464,9 +478,15 @@ people's attendance.
   from the proxies the server is told about (`TRUST_PROXY`), so nobody can name their own.
 - Requests that change anything are accepted only from the web app's own address.
 - Every request body is checked, and a field the route does not expect is refused.
+- An uploaded file is recognised by its bytes, never by its name: a photo must really be a
+  JPEG, PNG or WebP of a sensible size, a CV a PDF or Word file, and a Word file with macros is
+  refused. A CV is always sent as a download, never opened as a page.
 - Someone with a temporary password can do nothing but choose their own.
 - HR and admin actions are written to an audit log that nothing can edit or delete.
-- Nothing is sent to any outside service.
+- Nothing is sent to any outside service, except photos and CVs to the company's own private
+  R2 bucket when one is set up.
+- With the web app on Vercel and the API on a server of its own, the API answers only what
+  Vercel forwards (`PROXY_SECRET`, compared in constant time), so nobody can go around it.
 
 ### The QA suite
 
@@ -523,21 +543,27 @@ hosting platform's own settings page works with no file at all. Copy
 | `MONGODB_URI` | required | Where MongoDB is, with its user and password: `mongodb+srv://USER:PASSWORD@…` or `mongodb://USER:PASSWORD@HOST:27017` |
 | `MONGODB_DB` | `delta_hrms` | The database this app keeps to |
 | `WEB_ORIGIN` | required (on Vercel, the project's own addresses unless set) | The https address people open. Requests that change anything are accepted only from it |
-| `TRUST_PROXY` | usually `1` (on Vercel, `1` by itself) | How many proxies are in front (the one that provides HTTPS counts) |
+| `TRUST_PROXY` | usually `1` (on Vercel, `1` by itself; `2` behind Vercel and Caddy) | How many proxies are in front (the one that provides HTTPS counts) |
 | `API_PORT` | `4200`, or the platform's `PORT` | The port to listen on |
+| `API_HOST` | `127.0.0.1` behind a proxy on the same machine | The network address to listen on. Unset, every one |
+| `PROXY_SECRET` | only with the web app on Vercel and the API on a server of its own | At least 32 characters. Vercel sends it with every request it forwards; the API answers nothing else (but `/api/health`) and serves no web app ([docs/deploy-vps.md](docs/deploy-vps.md)) |
 | `SESSION_DAYS` | `30` | How long "remember me" lasts |
 | `NODE_ENV` | `production` | The built server is production unless told otherwise |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | optional, all four or none | A private Cloudflare R2 bucket for photos and CVs. Without them, the files are kept in MongoDB |
+| `R2_ENDPOINT` | only for a bucket in a jurisdiction (EU) | That bucket's address, in place of `R2_ACCOUNT_ID` |
 
 There is no JWT secret and no cookie secret. A session is a random token in an httpOnly,
 Secure cookie; the database keeps only its hash, and signing out, a password change or
 deactivation ends it on the server. Nothing is signed, so there is no signing key to keep.
-The one secret is `MONGODB_URI`: it carries the database password.
+The secrets are `MONGODB_URI`, which carries the database password, with R2
+`R2_SECRET_ACCESS_KEY`, and with the API on its own server `PROXY_SECRET`.
 
 The server refuses to start when `MONGODB_URI` or `WEB_ORIGIN` is missing, when the address
 is not a MongoDB one, and says which. It never prints a
 setting's value. When it starts in production it also lists what should be put right before
 going live: a database address with no user, a database reached without TLS, an address that
-is not https, no `TRUST_PROXY` behind HTTPS, a `SETUP_CODE` left over from the old setup page.
+is not https, no `TRUST_PROXY` behind HTTPS (or fewer than two behind Vercel and Caddy), a
+`SETUP_CODE` left over from the old setup page.
 
 ### Going live
 
@@ -546,7 +572,9 @@ is not https, no `TRUST_PROXY` behind HTTPS, a `SETUP_CODE` left over from the o
    address in `MONGODB_URI`. The indexes are created when the server starts.
 2. **HTTPS.** Put the server behind a proxy or a platform that provides it. Set `WEB_ORIGIN`
    to the https address and `TRUST_PROXY` to the number of proxies. The session cookie is
-   marked Secure, so over plain http nobody could stay signed in.
+   marked Secure, so over plain http nobody could stay signed in. The server keeps an idle
+   connection open for 130 seconds, longer than proxies keep theirs (Caddy: 2 minutes), so a
+   proxy never sends a request down a connection the server is just closing.
 3. **The first Admin.** Run `npm run create-admin -- --env <file>` from a checkout of the
    code, with the live `MONGODB_URI` in that file. There is no setup page, so a fresh address
    cannot be claimed by whoever finds it first: it only offers sign-in.
@@ -577,7 +605,19 @@ step-by-step guide, the settings to add and the limits to know are in
 What changes for serverless is handled in the code: the sign-in limit is kept in MongoDB so
 every instance counts together; an instance connects on its first request and answers 503
 (and tries again next time) if the database cannot be reached; and what a new instance does as
-it starts is only what is safe while other instances are answering requests.
+it starts is only what is safe while other instances are answering requests. A function keeps
+no files, so photos and CVs go to a private Cloudflare R2 bucket when its settings are given,
+and otherwise into MongoDB; either way they come and go only through the API. A CV is at most
+4 MB because a request to a function can be at most 4.5 MB.
+
+### The web app on Vercel, the API on a VPS
+
+The same build serves the web app alone when `HRMS_API_URL` is set: Vercel then forwards every
+request under `/api` to the API on a server of its own, adding a header with `PROXY_SECRET`,
+and the API refuses anything that did not come that way. To the browser it is still one
+address, so the session cookie and the checks above work as they are. CVs can then be up to
+10 MB, and Atlas can accept the server's address alone. The server, Caddy for HTTPS, the
+service and the settings on both sides are in [docs/deploy-vps.md](docs/deploy-vps.md).
 
 Before going live, run `npm audit` and read what it says about the packages. It was not
 run while building this, because it sends the list of packages to the npm registry.
@@ -585,7 +625,15 @@ run while building this, because it sends the list of packages to the npm regist
 ## Known limits
 
 - No emails are sent. A temporary password has to be passed on by HR.
-- People are added one at a time; there is no import from a file yet.
+- An import reads CSV, which every spreadsheet program saves; an .xlsx file has to be saved
+  as CSV first. At most 200 people a file.
+- Photos and CVs are kept in MongoDB with the records unless an R2 bucket is set up, which
+  is the better place for them on Vercel (`docs/deploy-vercel.md`). In MongoDB, Atlas's free
+  512 MB cluster has room for a few hundred CVs. One CV per person, and no other kinds of
+  document.
+- With the web app on Vercel, Vercel gives up on a request it forwards after two minutes, and
+  so does the web app: a 10 MB CV needs an upload speed of about 1 Mbit/s or more.
+- Only HR and Admin change photos: nobody changes their own.
 - Who may see whom, and every report later, follows today's organisation: a manager sees the
   whole history of the people who report to them now.
 - The schedule lists read every assignment to work out who is on what today: fine for

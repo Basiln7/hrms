@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { initials, toneFor } from '../lib/format';
 
@@ -8,7 +8,19 @@ export const tone = (value: string) => ({ '--tone': value }) as CSSProperties;
 /** Position in a staggered `.reveal` entrance. */
 export const step = (index: number) => ({ '--i': index }) as CSSProperties;
 
-export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
+/** Where a person's photo is fetched from, or null when they have none. The version makes a new photo a new address. */
+export const photoUrl = (person?: { id: string; photoVersion?: string } | null) => (person?.photoVersion ? `/api/employees/${person.id}/photo?v=${encodeURIComponent(person.photoVersion)}` : null);
+
+/**
+ * A person's photo, or their initials when they have none or it cannot be loaded. Pass
+ * `person` (anything with their id and photo version) to show the photo.
+ */
+export function Avatar({ name, size = 34, person }: { name: string; size?: number; person?: { id: string; photoVersion?: string } | null }) {
+  const src = photoUrl(person);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (src && failed !== src) {
+    return <img className="avatar photo" src={src} alt="" aria-hidden="true" width={size} height={size} style={{ width: size, height: size }} decoding="async" onError={() => setFailed(src)} />;
+  }
   return (
     <span
       className="avatar"

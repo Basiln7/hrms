@@ -54,7 +54,7 @@ export function Topbar({ onMenu, collapsed, onCollapse, crumb }: Props) {
         <ThemeToggle />
         <div className="menu-wrap" ref={menuRef}>
           <button type="button" className="user-chip" onClick={() => setOpen((o) => !o)} aria-label="Account menu" aria-expanded={open} aria-haspopup="menu">
-            <Avatar name={employee.name} size={36} />
+            <Avatar name={employee.name} person={employee} size={36} />
             <ChevronDown size={16} />
           </button>
           {open && (

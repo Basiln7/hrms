@@ -21,7 +21,16 @@ export async function nextEmployeeCode(): Promise<string> {
   return formatCode(doc!.value.employeeCode);
 }
 
-/** Tells the counter that codes up to `n` are taken (setup takes the first by itself). */
+/** `n` codes in a row for people added together (an import), taken in one write so they are consecutive. */
+export async function nextEmployeeCodes(n: number): Promise<string[]> {
+  if (n <= 0) return [];
+  const counters = db().meta as unknown as import('mongodb').Collection<{ _id: 'counters'; value: { employeeCode: number } }>;
+  const doc = await counters.findOneAndUpdate({ _id: 'counters' }, { $inc: { 'value.employeeCode': n } }, { upsert: true, returnDocument: 'after' });
+  const last = doc!.value.employeeCode;
+  return Array.from({ length: n }, (_, i) => formatCode(last - n + 1 + i));
+}
+
+/** Tells the counter that codes up to `n` are taken (the first Admin takes EMP-0001 by itself). */
 export async function reserveEmployeeCodes(n: number) {
   await db().meta.updateOne({ _id: 'counters' }, { $max: { 'value.employeeCode': n } }, { upsert: true });
 }

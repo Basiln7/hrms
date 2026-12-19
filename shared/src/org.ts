@@ -40,6 +40,8 @@ export interface Employee {
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;
+  /** Set while they have a profile photo. A new photo gets a new value, so its address changes with it. */
+  photoVersion?: string;
 }
 
 export const EMPLOYEE_STATUS: Record<EmployeeStatus, { label: string; tone: string }> = {

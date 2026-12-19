@@ -356,6 +356,10 @@ hrms/
 | D103 | **The sidebar no longer shows the company (its name and time zone) under the logo.** The owner asked (8 Dec 2026) for the card to be removed from the interface, with a screenshot of it. The sidebar is now the logo, the menu, and the signed-in person at its foot; folded, the logo tile, the icons and the avatar. This changes D95's sidebar ("carries the company"); nothing else of D95 or D99 changes. The company's name is still shown to an Admin, on the Dashboard's "Company settings" card and on Settings; the time zone still shows wherever a time needs it. Nothing in the API changed. |
 | D104 | **The HRMS can be deployed on Vercel with the Vercel CLI, alongside `npm start`.** The owner asked (17 Dec 2026) for the project to be "Vercel CLI ready for production", with security, `.env`, JWT and the database address checked. `npm run build:vercel` writes Vercel's Build Output (`.vercel/output`): the web app as static files, the API as one Node.js 22 function under `/api` with every package built in, and the routes with the same security headers helmet gives the API (one set of rules). `vercel.json` runs that build; `.vercelignore` keeps every `.env` file off the upload. For many short-lived instances: the sign-in limit moved from memory into MongoDB (`login_attempts`, keys stored as SHA-256, removed by TTL), which also lifts the "one server" limit; a new instance only creates the Admin guard list if it is missing (a full rebuild could race another instance's demotion) and leaves leave requests younger than the 60-second grace alone; each instance keeps at most 10 connections. On Vercel `TRUST_PROXY` defaults to 1 and `WEB_ORIGIN` to the project's own addresses. Also: a production warning for a database reached without TLS, and `npm run seed -- --reset/--wipe` refuse a database on another machine without `--remote`. There is still no JWT: sessions stay server-side (an opaque token, hashed in MongoDB), which can be ended at once and have no signing key to leak. |
 | D105 | **No setup page: the web app only signs people in, and the first Admin is created from the command line.** The owner said (17 Dec 2026) that this is not a SaaS application but Any Items' own HRMS, so the first-run setup page is not wanted, only a login page. Removed: the `/setup` page, `POST /api/setup`, `GET /api/meta`, the `SETUP_CODE` setting and its checks. Added: `npm run create-admin`, run once by whoever runs the server, which asks for the company (Any Items unless changed), its time zone, the Admin's name and email, and a password typed without being shown (never an argument), and works only on an empty database (the same unique `EMP-0001` insert as before, so two runs at once cannot both succeed). `--env <file>` points it at another database, the live one on Atlas for example, and it says which database before asking anything. A `SETUP_CODE` still set is now only a warning that nothing uses it. Supersedes the first-run setup of Phase 1 and the setup code of D98. |
+| D106 | **HR adds people from a spreadsheet, and keeps each person's profile photo and CV.** The owner asked (18 Dec 2026) for the Employees section to take new employees' basic information from a file, their picture as a profile photo, and their CV, "like a professional HRMS". **Import:** a CSV file (UTF-8, as Excel's "CSV UTF-8" and Google Sheets save it; semicolons, tabs and `sep=` also read), at most 200 people and 150 KB, with the template's ten columns (Name and Email required; Phone, Role, Department, Designation, Manager email, Join date day first, Schedule, Schedule starts), found by heading in any order. CSV and not .xlsx: no spreadsheet library to trust with uploaded files, and every spreadsheet program saves CSV. The file is checked first and every problem of every row is shown with its row number; then it is **all or nothing**: nobody is added while one row is wrong, and a row that cannot be stored when adding takes the others out again. A manager may be someone already in the HRMS or a row of the same file (no loops). Each person is added as "Add employee" adds one: invited, a code, a temporary password shown once (with a download of the sign-in details made in the browser, never stored), the default leave policy, a first schedule. The same role rules: HR gives Employee and Manager, only an Admin gives HR and Admin. **Files** are kept in MongoDB (`employee_files`, one per person and kind), not on disk: a Vercel Function keeps no files, and the records' backups then hold them too. What a file is comes from its bytes, never its name or claimed type. **Photo:** JPEG, PNG or WebP, at most 1 MB and 2048 px a side; the browser frames it in a circle and sends a 512 × 512 JPEG, which drops the camera's details (location, device). Seen by whoever may see the person, everywhere their initials were. **CV:** PDF, .docx or .doc, at most 4 MB (a request to a Vercel Function can be 4.5 MB); a Word file with macros is refused. Seen by HR, Admin and the person (My profile), **not their manager**: a CV holds more about a person than managing their attendance needs. Always sent as a download (`attachment`, `nosniff`), never shown as a page. Photos and CVs are changed by whoever may change the person (`employees.manage`, not on one's own record, an HR or Admin account only by an Admin); nobody changes their own. The audit log has every import, each person it added, each photo and CV added, replaced or removed, and each CV downloaded by someone other than its owner. Like every API answer, files are never cached (`no-store`). |
+| D107 | **Photos and CVs can be kept in a private Cloudflare R2 bucket instead of MongoDB.** The owner asked (18 Dec 2026) whether files should go on a VPS or in an R2 bucket, and chose R2 ("Build R2 storage"). A VPS disk cannot be reached by a Vercel Function without a second service to run and secure; R2 can, speaks the S3 API, charges nothing for downloads, and keeps the files durable without backups of our own. **Optional:** with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` (all four or none; the server refuses some, naming what is missing, never a value; `R2_ENDPOINT` for a bucket in a jurisdiction, and plain http only to this machine) the bytes go to the bucket; without them, to MongoDB as in D106. **The bucket is private and nothing links to it:** every file still comes and goes through the API, so the checks of D106 (contents on the way in, who may see a CV, the audit log) are unchanged; no pre-signed addresses. MongoDB keeps the record (name, type, size, SHA-256, who, and `objectKey`). The bytes are written first, then the record; each new file has its own key (`employees/<id>/<kind>/<version>`), and each write deletes the very file it replaced, so concurrent uploads leave nothing behind. A file is sent only if its SHA-256 still matches. A deletion the bucket refuses is listed in `file_leftovers` (the person's request still succeeds) and deleted later by `npm run files-to-r2`, which also moves files kept in MongoDB, each read back and checked before it leaves MongoDB. A bucket that cannot be reached is a 503 with a plain sentence; the log says what kind of error, never the secret. The S3 client is `@aws-sdk/client-s3` (its first dependency on AWS code), with checksums only where S3 requires them, three tries, and 5 s / 15 s time limits so a request stays well inside Vercel's 30 s. |
+| D108 | **The web app can be on Vercel with the API on a VPS.** The owner said (19 Dec 2026) "our frontend will be on vercel backend is on VPS build it", after asking which upload method is friendliest and fastest for that setup (answer: keep uploads through the API; the person's own connection decides the speed at these sizes, and checking every file before it is stored matters more). **One address for the browser:** `npm run build:vercel` with `HRMS_API_URL` set builds the web app alone, and its routes forward every request under `/api` to that address (Build Output API, an external `dest`), so the session cookie, the same-site check and the CSP work unchanged and no CORS is needed. Calling the API's own subdomain from the browser was the other way; it was not taken because it needs CORS with credentials and a cookie shared across hosts, for a speed difference too small to notice. **Nobody goes around Vercel:** the forwarding rule sets `x-hrms-proxy-secret` to `$PROXY_SECRET` (a `transforms` entry, replacing any copy a caller sends; Vercel fills it in from the project's settings, so it is not in the build), and with `PROXY_SECRET` set (32+ characters) the API refuses every request without it, compared as SHA-256 digests in constant time, 403 `not_forwarded`; only `/api/health` stays open, and the server then serves no web app. **The visitor's address:** Vercel sets it, Caddy (told to keep it) adds Vercel's, so `TRUST_PROXY=2`; the server warns when it is lower with `PROXY_SECRET` set. A forged address could only come from a request that did not come through Vercel, and those are refused. **`API_HOST`** lets the API listen on 127.0.0.1 behind Caddy. **CVs of up to 10 MB** where the API is not a Vercel Function (4 MB there, under its 4.5 MB request limit); the API says which in the documents it sends, so the web app checks the right one. **Uploads report progress** (XMLHttpRequest), give up after two minutes (Vercel's own limit on a forwarded request) and are sent once more if the connection dropped before any answer; sending a file again only replaces it. The all-on-Vercel deployment (D104) is unchanged. |
+| D109 | **The API keeps an idle connection open for 130 seconds** (`http/keepAlive.ts`, set in `server.ts`). The load test of 19 Dec 2026 found that with Node's default of 5 seconds a request now and then went down a connection the server was just closing, and failed. Behind Caddy, which keeps its idle connections to the API for 2 minutes by default, its documentation says such a request becomes a 502 unless it can safely be sent again: a check-in, a leave request, an upload. The owner said "Fix it now" (19 Dec 2026). The API now outlasts the proxy, so the proxy always closes an idle connection first. Not done in the Caddyfile (a short `keepalive` there) because then the fix would hang on every proxy being set up right; the server's own setting covers Caddy, nginx and hosting platforms alike. The headers timeout stays at Node's 60 s (an idle connection was still used after 70 s). Shutting down still closes idle connections at once. A Vercel Function does not listen itself and is unaffected. |
 
 ---
 
@@ -425,7 +429,9 @@ correctly as text). Days are `YYYY-MM-DD` strings.
 | Collection | One document is | Main fields |
 |---|---|---|
 | `meta` | A single setting | `company` (name, timeZone, weekStartsOn, leaveYearStartMonth), `holidays` (which calendar is the company default, D37), `leave` (which leave policy new people are put on, D62), `admins` (the ids of the active Admins: the guard for "never the last one"), `counters` (next employee code) |
-| `employees` | A person and their account | `id`, `code` (EMP-0001), `name`, `email`, `phone`, `role`, `departmentId`, `designation`, `managerId`, `joinDate`, `employment[]` (`from`, `to`: the periods attendance counts for), `status` (invited, active, inactive), `leavePolicyId`, `passwordHash` (never leaves the server), `mustChangePassword`, `createdAt`, `updatedAt`, `lastLoginAt` |
+| `employees` | A person and their account | `id`, `code` (EMP-0001), `name`, `email`, `phone`, `role`, `departmentId`, `designation`, `managerId`, `joinDate`, `employment[]` (`from`, `to`: the periods attendance counts for), `status` (invited, active, inactive), `leavePolicyId`, `photoVersion` (the photo's id, when there is one; D106), `passwordHash` (never leaves the server), `mustChangePassword`, `createdAt`, `updatedAt`, `lastLoginAt` |
+| `employee_files` | A person's photo or CV (D106) | `_id` = `employeeId\|photo` or `employeeId\|cv`, `employeeId`, `kind`, `version`, `name` (cleaned), `contentType` (from the bytes), `size`, `sha256` (checked on every read), and either `data` (the bytes, in MongoDB) or `objectKey` (their key in the R2 bucket, D107), `uploadedAt`, `uploadedBy` |
+| `file_leftovers` | A file in the R2 bucket that nothing names any more and that could not be deleted at the time (D107) | `_id` = the key, `at`. `npm run files-to-r2` deletes them |
 | `sessions` | A signed-in browser | `_id` (hash of the cookie token), `employeeId`, `createdAt`, `expiresAt` |
 | `departments` | A department | `id`, `name`, `nameKey`, `createdAt` |
 | `schedules` | A standard schedule that can be assigned | `id`, `name`, `nameKey`, `rules` (section 6.1), `archived`, `createdAt`, `updatedAt` |
@@ -932,6 +938,11 @@ result is cut to who the caller may see.
 | | `POST /employees`, `PATCH /employees/:id` | `employees.manage` | Create (with a first schedule), edit; role changes need `roles.assign` or `roles.assignPrivileged` |
 | | `GET /employees/:id` | scoped | Profile with current schedule, policy, calendar |
 | | `POST /employees/:id/status`, `…/reset-password` | `employees.manage` | Activate or deactivate (with the last working day); new temporary password |
+| | `POST /employees/import/check`, `POST /employees/import` | `employees.manage` | A CSV file's text: every row checked; then everyone added, or nobody (D106) |
+| | `GET /employees/:id/photo` | scoped | The photo (404 when there is none) |
+| | `PUT/DELETE /employees/:id/photo` | `employees.manage` | The picture's bytes as the body; remove |
+| | `GET /employees/:id/documents`, `GET /employees/:id/cv` | HR, Admin and the person | What CV there is and how big one may be on this server (D108); the CV, as a download |
+| | `PUT/DELETE /employees/:id/cv` | `employees.manage` | The file's bytes as the body, its name in `X-File-Name`; remove |
 | | `GET /departments` | signed in | Names, for filters and forms |
 | | `POST /departments`, `PATCH/DELETE /departments/:id` | `employees.manage` | Departments (delete only when empty) |
 | Schedules | `GET/POST /schedules`, `GET/PATCH /schedules/:id`, `POST /schedules/:id/archive` | `schedules.manage` | Standard schedules |
@@ -1007,7 +1018,7 @@ shown; a section appears in the phase that builds it. There are no dead links at
 | My team | My reports; from Phase 5 a person's calendar and leave; from Phase 9 each person's status today |
 | Approvals | Two tabs, leave and corrections. Each request shows who, what, the day as it is now, the requested change, the balance effect; approve or reject with a comment |
 | Overview (HR dashboard) | Total employees; present, absent, late, half-day, working now, on leave today; pending corrections and leave approvals; upcoming holidays. Filters: date, department, manager, employee, status. Every number opens the list behind it |
-| Employees | Table with search and filters; add and edit; activate and deactivate; role, department, manager; reset password. A person's page: profile, schedule and history, leave policy, holiday calendar, attendance calendar, leave history |
+| Employees | Table with search and filters; add and edit; import from a spreadsheet (D106); activate and deactivate; role, department, manager; reset password. A person's page: profile with their photo, their CV (D106), schedule and history, leave policy, holiday calendar, attendance calendar, leave history |
 | Schedules | Standard schedules; create and edit with a weekly table and a plain-words summary of what the numbers mean; assign to one or many with a start date; who is on each |
 | Attendance records | Everyone's days with filters for late, half-day, early departure, unresolved; late frequency per person |
 | Leave setup | Types, policies, each person's balances and adjustments |
@@ -3082,3 +3093,200 @@ Tested:
   Nothing was created." Typing a password into the hidden prompt was not tried: the terminal
   tool cannot type into a running program.
 - In the Browser pane: the sign-in page on an empty database, and /setup no longer exists.
+
+**Importing employees, profile photos and CVs** (asked for by the owner on 18 Dec 2026: "we need
+option on users section upload new employee basic information, also upload their image as
+profile photo also upload CV option, build it like a professional HRMS"; see D106)
+
+Added: `shared/src/importPeople.ts` (the template, reading CSV, dates and roles) and
+`shared/src/files.ts` (limits, kinds of file, sizes in words, safe file names);
+`backend/src/services/importPeople.ts` (check and import) and `services/files.ts` (photos and
+CVs: recognised by their bytes, permissions, audit); the routes in `routes/employees.ts`; the
+`employee_files` collection in `db.ts`; `nextEmployeeCodes` in `services/employees.ts`.
+`frontend/src/pages/people/ImportDialog.tsx`, `PhotoDialog.tsx` (choose, frame in a circle,
+zoom; a 512 × 512 JPEG is sent), `PersonDocuments.tsx` (the CV on a person's page and on My
+profile) and `styles/files.css`. Changed: `Avatar` shows the photo wherever a person's initials
+were (Employees, My team, a person's page, the sidebar, the top bar, Home, My profile);
+`lib/api.ts` sends files (`upload`) and saves files made in the browser (`saveBlob`); the CSP
+allows `blob:` pictures (the framing preview); a dialog no longer grows wider than a phone's
+screen when it holds a wide table (`overlays.css`). Approvals and reports still show initials:
+their lists do not carry the photo.
+
+Tested:
+- Typecheck clean. The suite: 687 of 687 tests, 36 of them new (backend 344, the rest 343),
+  in the machine's time zone and in UTC. New: reading CSV (quotes, line breaks in cells, the
+  byte-order mark, semicolons, tabs, `sep=`), headings in any order and wording, dates and
+  roles, the row and size limits; an import as each role, a file of 21 rows, 18 of them wrong in
+  different ways (every problem reported, nobody added), a good file (codes, managers from the same file,
+  leave accounts, schedules, audit, the temporary password signs in), the same file twice, an
+  Admin giving HR and Admin, and a code collision mid-import that leaves nobody half added;
+  photos and CVs from real PNG, JPEG, WebP, PDF, Word (.docx and .doc) files, files that only
+  claim to be one, pictures too small or too big, Word files with macros, the size limits,
+  who may see and change them (a manager sees a photo but not a CV; HR cannot change their
+  own or an Admin's), a request from another site, the download headers and the audit log.
+  The QA sweep lists the three new read routes with who may use them.
+- `npm run build:vercel` builds.
+- In the Browser pane, on a second copy of the app with its own scratch database (the dev
+  database was not touched; the scratch one was dropped afterwards), as HR: a file with three
+  wrong rows (a misspelt department, an email in use, a two-digit year) showed each problem
+  and added nobody; the corrected file added four people, with their passwords shown once,
+  and the list refreshed. A picture was framed, zoomed and saved: a 512 × 512 JPEG without
+  EXIF, shown on the person's page. A web page renamed as a CV was refused before sending; a
+  PDF was added, downloaded with its name (read in the page; no file was saved), and removed
+  after the confirmation. As the Manager: the report's photo, no camera button, no Documents,
+  no Import, and 403 or 404 from the API for the CV, for changes and for people outside the
+  team. As the Employee: their photo in the sidebar, top bar and profile, their CV to download
+  (a name with accents came through), and 403 when trying to change either. As the Admin: the
+  audit log lists the import, each person, the photos, the CVs and the downloads. Also on a
+  phone-sized screen in the light theme: the check shows each row as a card, the photo frame
+  fits, and nothing scrolls sideways. No console errors besides the refusals asked for.
+
+Not verified: a deployment on Vercel itself, files in Atlas (the same driver and the same code
+as the local MongoDB), and a real photo of a face (the test picture was drawn).
+
+**Photos and CVs in a Cloudflare R2 bucket** (asked for by the owner on 18 Dec 2026, after
+asking whether a VPS or an R2 bucket is better for the media files: "Build R2 storage"; see D107)
+
+Added: `backend/src/storage.ts` (the bucket, through `@aws-sdk/client-s3` 3.1193.0, and the
+choice between it and MongoDB), `backend/src/cli/filesToR2.ts` (`npm run files-to-r2`),
+`backend/src/testS3.ts` (a stand-in bucket for tests). Changed: `config.ts` (the five R2
+settings), `db.ts` (`objectKey`, `file_leftovers`), `services/files.ts` (where the bytes go,
+the fingerprint check on reading, deleting replaced files), `startup.ts` (says where files go
+and what is left to move), the two `.env` examples, both package.json files, the README and
+`docs/deploy-vercel.md` (a new section 2 with the Cloudflare steps; the later sections are
+renumbered). The web app did not change: it still sends and fetches every file through the API.
+
+Tested:
+- Typecheck clean. The suite: 704 of 704 tests, 17 of them new, in the machine's time zone and
+  in UTC. New: the settings (none, all four, a jurisdiction's endpoint, some missing, wrong
+  values, plain http only to this machine, and no value ever in a message); the real S3
+  client against a stand-in bucket on this machine (the request's path, body, type and
+  AWS4-HMAC-SHA256 signature with the access key, a missing file, a retry after two 500s, a
+  503 and a log line without the secret when the bucket keeps failing or cannot be reached,
+  and the secret never on the wire); end to end through the API: a CV and a photo go to the
+  bucket and not into MongoDB, a replaced or removed file leaves the bucket, three uploads at
+  once leave one file, a file changed in the bucket is not sent (500) and a missing one is a
+  404, neither logged as downloaded, a bucket that is down changes nothing on upload and still
+  removes on request (the key listed as a leftover), a file kept in MongoDB is still read and
+  the next one goes to the bucket, and a server without R2 says it cannot reach a bucket file;
+  and `npm run files-to-r2` run as a real command: it moved the files kept in MongoDB, deleted
+  a leftover, the API then served them from the bucket, a second run moved nothing, and
+  without the settings it refuses before connecting.
+- `npm run build:vercel` builds with the S3 client inside the function.
+- The existing tests of photos and CVs pass unchanged with files in MongoDB.
+
+Not verified: a real Cloudflare R2 bucket (no account was used; the S3 client was checked
+against a stand-in that answers as S3 does). The dashboard steps in docs/deploy-vercel.md were
+checked against Cloudflare's R2 documentation on 18 Dec 2026 (bucket creation, location hints,
+jurisdictions and their addresses, Account API tokens scoped to one bucket, the free
+allowance), not by going through the dashboard. Cloudflare's SDK example does not mention the
+checksum options; `WHEN_REQUIRED` is the cautious choice for an S3-compatible store. When
+`npm install` added the S3 client it also ran npm's built-in audit, which sent the list of
+packages to the npm registry (it found no vulnerabilities); later installs should pass
+`--no-audit` while that is not wanted.
+
+**The web app on Vercel, the API on a VPS** (asked for by the owner on 19 Dec 2026: "our frontend
+will be on vercel backend is on VPS build it"; see D108)
+
+Added: `docs/deploy-vps.md` (the VPS, Node 22, a systemd service, Caddy for HTTPS, the settings
+on both sides, the first Admin, checks once live, updating, a rehearsal on one machine) and
+`backend/src/forwarding.test.ts`. Changed: `backend/build-vercel.mjs` (with `HRMS_API_URL`: the
+web app alone and a forwarding route with the secret header; the address must be https, and on
+Vercel the Production build stops without `PROXY_SECRET`), `backend/serve-vercel.mjs` (forwards
+as Vercel would, so the split can be tried locally), `config.ts` (`PROXY_SECRET`, `API_HOST`),
+`http/security.ts` (`forwardedOnly`), `http/headers.ts` (the header's name, read by the build
+too), `app.ts`, `server.ts`, `startup.ts`, `production.ts` (the `TRUST_PROXY` warning),
+`services/files.ts` and `shared/src/files.ts` (the CV limit by where the API runs, sent in the
+documents payload), `frontend/src/lib/api.ts` (uploads with progress, a time limit and one
+retry; a 413 from a proxy says the file is too big), `PersonDocuments.tsx` and `PhotoDialog.tsx`
+(the percentage and a bar), `styles/files.css`, the README, both `.env` examples,
+`docs/deploy-vercel.md` and `docs/workflow-guide.md` (10 MB).
+
+Tested:
+- Typecheck clean. All 712 tests pass (backend 369, the rest 343; 704 before, 8 new and 1 changed), in the machine's time zone and in UTC.
+  New: a request without the secret, with an empty or wrong one, one character short or one
+  too long, is refused with 403 before anything else, and a sign-in from outside is not even
+  counted; the health check stays open; with the secret, signing in, the session and a change
+  work, and a change from another site is still refused; behind Vercel and Caddy the sign-in
+  count is kept under the visitor's address; no answer contains the secret; a secret under 32
+  characters stops the server without being repeated; the `TRUST_PROXY` warning; a 6 MB CV is
+  taken and the documents say 10 MB, a 10 MB one is refused with its size.
+- `npm run build:vercel` both ways: without `HRMS_API_URL` as before (the API function and
+  its route); with it, no function, a forwarding route with the header, and caching of forwarded
+  answers turned off. A path, plain http to another machine, another scheme or a malformed address
+  is refused. `npm run build` (the server).
+- A rehearsal of the whole split in the Browser pane, on a scratch database that was dropped
+  afterwards: the built API on one port with `PROXY_SECRET` behind a link slowed to about 1 MB/s,
+  the Vercel build on 4400 forwarding to it. Directly, the API refused `/api/me` (also with a
+  guessed header), answered `/api/health` and served no web app; through 4400 a caller's own
+  header was replaced. HR signed in through the form, a search with a query string found the
+  person, a 6 MB CV went up showing "Uploading… 43%" with its bar (and "63%" when replacing),
+  came back byte for byte as a download with its headers, a 10.4 MB and an 11 MB one were
+  refused, and a photo was framed and saved. With the browser's sending made to fail: a dropped
+  first try was sent again 1.8 s later and succeeded, a time-out said so without the "offline"
+  banner, and a connection that stayed down said the server cannot be reached.
+
+Not verified: Vercel itself and a real VPS (nothing was deployed). Three things only Vercel can
+show, listed in docs/deploy-vps.md: that it fills in `$PROXY_SECRET` in a Build Output API
+route (its documentation shows this for vercel.json, which uses the same route format), that it
+passes the query string on, and how large a request body it forwards (not documented; the
+owner's LMS forwards uploads of up to 10 MB this way). Caddy's settings follow its
+documentation and were not run here.
+
+**Load test of the VPS set-up** (asked for by the owner on 19 Dec 2026, after asking whether the
+Vercel + VPS split is fast and how many people can use it at once)
+
+How: the built API in production mode, set up as on the VPS (`PROXY_SECRET`, `TRUST_PROXY=2`,
+`API_HOST=127.0.0.1`), on a scratch database (dropped afterwards) holding the sample company plus
+1,000 people on an all-day flexible schedule with 18 days of attendance each. A load script in the
+session's scratchpad, not in the repository, played each person with their own session cookie
+and visitor address, through the secret header, as Vercel and Caddy would hand them on. The
+machine: a laptop with 4 performance and 4 efficiency cores, 16 GB, Windows
+11, MongoDB on the same machine. The API was pinned to the performance cores and the load script
+to the others, because Windows otherwise moved the API to the slow cores between runs (its CPU per
+request varied from 7 to 22 ms). Times are as the load script saw them; Vercel's hop is not in
+them.
+
+| Test | Result |
+|---|---|
+| One person at a time, the morning visit (GET /me signed out, sign in, /me, /dashboard/me, check in, /dashboard/me) | 0.16 s in all with MongoDB on the machine; 0.32 s with 6.3 ms per database round trip; 3.4 s with 104 ms. From the slow runs, a request waits for this many round trips one after another: sign-in about 5, /me 4, /dashboard/me 7, check-in 9, the month calendar 5, leave balances 3 |
+| Morning rush, 1,000 people arriving at random over 60 s | All 6,000 requests answered as expected. The visit: half 0.17 s or less, 95% 0.46 s, the slowest 1 s. 100 requests/s, the API at 1.8 cores (the password checks run beside the main thread), 18.5 ms of CPU per request, 207 MB |
+| The same 1,000 over 20 s, and over 10 s | The ceiling: 140 to 145 requests/s, about 24 visits a second. Nothing failed, but visits then took 25 to 35 s while the queue drained |
+| 1,000 people signed in, the pages people open most (the dashboard 40%, /me 15%, the month, balances, announcements, holidays, their requests), as many requests in flight as stated | One process levels off at 100 to 150 requests/s with one core busy, 7 to 11 ms of CPU each depending on the laptop's heat. 95% answered within 0.2 s at 10 in flight, 0.4 s at 25, 0.8 s at 50, 1.2 to 1.5 s at 100 |
+| 200 people pressing "Sign in" at the same moment | All in after 3.2 s (62 a second, 67 ms of CPU each). Eight threads for the password checks instead of Node's four changed nothing, so that stays as it is |
+| HR's reports for 1,013 people while 20 staff requests are in flight | The month 0.84 s, as CSV 0.68 s, the day's overview 0.75 s, 18 days of records 0.69 s, the people list 0.22 s. Staff: 95% within 0.36 s before, 0.53 s during |
+
+In people: someone using the HRMS asks for something about every 10 seconds, and an open
+dashboard once a minute. Half the ceiling is about 600 people clicking around at the same moment
+on this laptop's core; a VPS core may be slower, so about 300 is the figure to plan with. A
+morning check-in of 1,000 people within one minute was well inside it. Beyond that, a second API
+process behind Caddy adds a core (sessions and sign-in counts are in MongoDB, so any process can
+answer anyone); not measured here.
+
+**Found:** with Node's default keep-alive of 5 seconds, a few requests in each steady run failed
+with "connection reset": the load script reused a connection the server had just closed. With the
+keep-alive set to 65 s for a run, none did. Caddy keeps idle connections to the API for 2 minutes
+by default, and its documentation says a reset like this then becomes a 502 for any request it
+cannot safely repeat: a check-in, a leave request, an upload. Fixed the same night (D109, below).
+
+**Idle connections kept for 130 seconds** (the owner said "Fix it now" on 19 Dec 2026; D109)
+
+Added: `backend/src/http/keepAlive.ts` (the setting, used by `server.ts`) and
+`backend/src/keepAlive.test.ts`. Noted in `docs/deploy-vps.md` (leave Caddy's connection settings
+as they are) and the README's going-live steps.
+
+Tested:
+- New tests on real sockets: a connection left idle for 7.5 s is still open and answers the next
+  request, while a plain Node server has closed its own; closing the server closes an idle
+  connection at once, so a restart does not wait 130 s.
+- The built API in production mode: it tells clients `Keep-Alive: timeout=130`, and a connection
+  left idle for 70 s (past Node's 60 s headers timeout too) answered the next request on the same
+  connection.
+- The load test again, on a freshly filled scratch database (dropped afterwards), with the
+  real build and nothing patched: 0 failed requests at 10, 25, 50 and 100 in flight, where the
+  build before had 9, 13, 43 and 89. 90 to 142 requests/s, within the range measured before.
+- Typecheck clean; all 714 tests pass (backend 371, the rest 343), in the machine's time zone and
+  in UTC; `npm run build` and `npm run build:vercel` build. The first full run, straight after an
+  hour of load tests on the same machine, had 12 and 13 time-outs in different tests each time;
+  run again once the machine had cooled down, every test passed in both time zones.
+- Not verified with Caddy itself: its 2-minute default and its 502 come from its documentation.

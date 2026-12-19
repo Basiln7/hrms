@@ -156,8 +156,9 @@ Unpaid in the sample), the dates, whole or half day, and a reason.
 - **Announcements:** news from HR, the pinned ones first. The bell at the top counts the ones
   he has not read; opening one marks it read.
 - **My profile:** his details (kept by HR: ask HR to correct anything wrong), his manager and
-  work schedule with its rules, his **phone number** (he keeps it up to date himself), and
-  **Password** (the current one, then the new one twice).
+  work schedule with its rules, his **CV** to download if HR has added it, his **phone
+  number** (he keeps it up to date himself), and **Password** (the current one, then the new
+  one twice).
 - **Appearance** (on My profile): **Light**, **Dark**, or **Same as device**. It is remembered
   on that computer or phone only.
 
@@ -196,9 +197,9 @@ approval* to *taken*.
 
 Rahul runs the HRMS for the whole company. He has a manager's tools, but for **everyone**, plus:
 
-- **Employees:** add a person (they get a temporary password), edit them, set their department
-  and manager, give the Employee or Manager role, reset a password, deactivate someone who
-  leaves.
+- **Employees:** add a person (they get a temporary password) or **import** many from a
+  spreadsheet, edit them, set their department and manager, give the Employee or Manager role,
+  add their **photo** and **CV**, reset a password, deactivate someone who leaves.
 - **Schedules:** the working hours, grace minutes, half-day and full-day hours, and how far
   back corrections may go. HR assigns a schedule to each person.
 - **Holiday calendars:** the holidays (see *Adding a holiday* below).
@@ -228,6 +229,32 @@ On a person's page HR can also: **Change details** (name, role, department, mana
 **Reset password** (a new temporary password, shown once), **Deactivate** someone who leaves
 (and **Reactivate** them), **Change schedule**, **Change calendar** (their holidays), and
 change their leave policy. Only an Admin can change an HR or Admin account.
+
+### Adding many people from a spreadsheet
+
+1. **Employees** → **Import** → **Download the template**, and open it in Excel or Google Sheets.
+2. One person per row, up to 200. Only **Name** and **Email** are needed. The rest, if known:
+   **Phone**, **Role** (empty means Employee), **Department** (as it is in the HRMS),
+   **Designation**, **Manager email** (someone already in the HRMS or a row of the same file),
+   **Join date** (day first: 15/01/2026), **Schedule** (its name) and **Schedule starts**.
+   **What goes in each column** in the dialog says the same.
+3. Save it as **CSV UTF-8** (Excel: File → Save As) and choose it, or drop it on the dialog.
+4. The HRMS checks every row and lists what is wrong, row by row: a department that does not
+   exist, an email already in use, a date it cannot read. **Nobody is added until every row is
+   right.** Correct the spreadsheet, save it, and **Choose the corrected file**.
+5. When everyone is ready, **Add N people**. Each gets an employee code and a **temporary
+   password**, shown **once**: **Download sign-in details** (or **Copy all**), give each person
+   theirs privately, and delete the list once they have signed in.
+
+### A photo and a CV
+
+- **Photo:** on the person's page, click their photo or initials (the small camera) → **Choose a
+  picture** (JPEG, PNG or WebP) → drag it so the face is in the circle, zoom with the slider,
+  **+** and **−** or the mouse wheel → **Save photo**. **Remove photo** is in the same dialog.
+- **CV:** on the person's page, under **Details** → **Documents** → **Upload a CV** (a PDF or
+  Word file, up to 10 MB, or 4 MB when the API runs on Vercel), or drop it there. A bar shows
+  how far it has got. Then **Download**, **Replace**, or the bin to
+  remove it. Their manager does not see it; the person downloads it from **My profile**.
 
 ### Changing a schedule
 
@@ -373,6 +400,10 @@ Request leave ─────────▶ Waiting ──▶ Approve / Reject 
   leave: 12 days a year, *Month by month, on the 1st*. See *Setting up leave* above.
 - **How do I add a holiday?** Holiday calendars → Open → Add holiday. See *Adding a holiday*.
 - **How do I add a new employee?** Employees → Add employee. See *Adding an employee*.
+- **How do I add many people at once?** Employees → Import. See *Adding many people from a
+  spreadsheet*.
+- **How do I add someone's photo or CV?** Their page → click the photo, or Documents → Upload
+  a CV. See *A photo and a CV*.
 - **Someone forgot their password.** HR: their page → Reset password. They get a new temporary
   password and choose their own when they sign in.
 - **Can I use the HRMS in dark mode?** Yes: My profile → Appearance → Dark.

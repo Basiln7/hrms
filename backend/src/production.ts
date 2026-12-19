@@ -47,6 +47,8 @@ export interface ProductionSettings {
   mongoUri: string;
   webOrigins: readonly string[];
   trustProxy: number;
+  /** Set when the web app's host (Vercel) forwards to this server. */
+  proxySecret?: string | null;
 }
 
 /**
@@ -64,7 +66,9 @@ export function productionWarnings(settings: ProductionSettings, facts: { leftov
   const plain = settings.webOrigins.filter((origin) => origin.toLowerCase().startsWith('http://') && !onThisMachine(origin));
   if (plain.length > 0) warnings.push(`WEB_ORIGIN is not https (${plain.join(', ')}). Browsers send the session cookie only over HTTPS, so nobody could stay signed in. Put the server behind HTTPS.`);
   if (local.length > 0) warnings.push(`WEB_ORIGIN is on this machine (${local.join(', ')}). That is right for a rehearsal. Set the real address before going live.`);
-  if (settings.trustProxy === 0 && settings.webOrigins.some((origin) => origin.toLowerCase().startsWith('https://'))) {
+  if (settings.proxySecret && settings.trustProxy < 2) {
+    warnings.push('TRUST_PROXY is below 2. Behind Vercel and the HTTPS proxy on this server (Caddy), set it to 2; with less, every visitor appears to come from Vercel’s address and shares one count of sign-in attempts.');
+  } else if (settings.trustProxy === 0 && settings.webOrigins.some((origin) => origin.toLowerCase().startsWith('https://'))) {
     warnings.push('TRUST_PROXY is not set. Behind the proxy that provides HTTPS, set it to the number of proxies (usually 1); without it every visitor appears to come from the proxy’s address.');
   }
   if (facts.leftoverSetupCode) warnings.push('SETUP_CODE is set, and nothing uses it any more: the first Admin is created with npm run create-admin. Remove it from the settings.');

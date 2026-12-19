@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { config } from './config';
 import { disconnect } from './db';
+import { keepConnectionsOpen } from './http/keepAlive';
 import { DatabaseUnreachableError, startServices } from './startup';
 
 try {
@@ -12,11 +13,11 @@ try {
   process.exit(1);
 }
 
-const server = createApp().listen(config.port, () => {
-  console.log(`[api] listening on http://localhost:${config.port} · database "${config.dbName}" · ${config.env}`);
-});
+const listening = () => console.log(`[api] listening on http://${config.host ?? 'localhost'}:${config.port} · database "${config.dbName}" · ${config.env}`);
+const server = keepConnectionsOpen(config.host ? createApp().listen(config.port, config.host, listening) : createApp().listen(config.port, listening));
 
-// Finish in-flight requests and close the database connection before exiting.
+// Finish in-flight requests and close the database connection before exiting. Idle
+// connections are closed at once (Node does that in close()), however long they may be kept.
 async function shutdown(signal: string) {
   console.log(`[api] ${signal} received, shutting down`);
   server.close(async () => {

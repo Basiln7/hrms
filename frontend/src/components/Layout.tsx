@@ -160,7 +160,7 @@ export function Layout() {
         </nav>
         <div className="side-foot">
           <NavLink to="/profile" className="side-user" aria-label={`My profile: ${employee.name}, ${employee.role}`} title={collapsed ? employee.name : undefined}>
-            <Avatar name={employee.name} size={38} />
+            <Avatar name={employee.name} person={employee} size={38} />
             <span className="side-user-text">
               <b>{employee.name}</b>
               <small>{employee.role}</small>

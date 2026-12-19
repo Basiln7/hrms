@@ -18,6 +18,7 @@
     "vercel:local": "node backend/serve-vercel.mjs",
     "seed": "npm run seed -w @delta-hrms/backend --",
     "create-admin": "npm run create-admin -w @delta-hrms/backend --",
+    "files-to-r2": "npm run files-to-r2 -w @delta-hrms/backend --",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "qa": "npm run qa -w @delta-hrms/backend"

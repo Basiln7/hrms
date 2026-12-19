@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarCheck, CalendarClock, KeyRound, Pencil, TreePalm, UserCheck, UserX } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, CalendarClock, Camera, KeyRound, Pencil, TreePalm, UserCheck, UserX } from 'lucide-react';
 import { accountBlocker, EMPLOYEE_STATUS, ROLE_INFO, startingRules, type EmployeeRow, type EmployeeSchedulePayload, type ScheduleAssignment, type TemporaryPasswordPayload } from '@delta-hrms/shared';
 import { AssignDialog } from '../components/AssignDialog';
 import { RulesSummary } from '../components/RulesEditor';
@@ -14,6 +14,8 @@ import { useLoad } from '../lib/useLoad';
 import { ChangeCalendarDialog } from './people/ChangeCalendarDialog';
 import { ResetPasswordDialog, StatusDialog } from './people/dialogs';
 import { EmployeeForm } from './people/EmployeeForm';
+import { PersonDocuments } from './people/PersonDocuments';
+import { PhotoDialog } from './people/PhotoDialog';
 import { PersonLeave } from './leave/PersonLeave';
 
 function Fact({ label, value, none = 'Not set' }: { label: string; value: string | null | undefined; none?: string }) {
@@ -37,7 +39,7 @@ export default function EmployeeDetail() {
   const person = useLoad<EmployeeRow>(`/employees/${id}`);
   const schedule = useLoad<EmployeeSchedulePayload>(`/employees/${id}/schedule`);
 
-  const [dialog, setDialog] = useState<'edit' | 'status' | 'reset' | 'assign' | 'calendar' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'status' | 'reset' | 'assign' | 'calendar' | 'photo' | null>(null);
   const [cancelling, setCancelling] = useState<ScheduleAssignment | null>(null);
   const [newPassword, setNewPassword] = useState<TemporaryPasswordPayload | null>(null);
 
@@ -102,7 +104,16 @@ export default function EmployeeDetail() {
       <section className="card" style={{ marginBottom: 18 }} aria-label="Person">
         <div className="profile-head">
           <div className="person">
-            <Avatar name={e.name} size={56} />
+            {mayChangeAccount ? (
+              <button type="button" className="avatar-edit" onClick={() => setDialog('photo')} aria-label={e.photoVersion ? `Change ${e.name}’s photo` : `Add a photo of ${e.name}`} title={e.photoVersion ? 'Change photo' : 'Add photo'}>
+                <Avatar name={e.name} person={e} size={64} />
+                <span className="avatar-edit-badge" aria-hidden="true">
+                  <Camera size={14} />
+                </span>
+              </button>
+            ) : (
+              <Avatar name={e.name} person={e} size={64} />
+            )}
             <div className="person-main">
               <h1>{e.name}</h1>
               <span>{[e.code, e.designation].filter(Boolean).join(' · ')}</span>
@@ -170,6 +181,8 @@ export default function EmployeeDetail() {
               ))}
             </ul>
           )}
+          {/* A CV is for HR, Admin and the person; a manager sees the rest of the record but not this. */}
+          {(can('employees.viewAll') || mine) && <PersonDocuments person={e} mayChange={mayChangeAccount} mine={mine} />}
         </section>
 
         <section className="card col-7" aria-labelledby="person-schedule">
@@ -317,6 +330,7 @@ export default function EmployeeDetail() {
           }}
         />
       )}
+      {dialog === 'photo' && <PhotoDialog person={e} onClose={() => setDialog(null)} onSaved={person.reload} />}
       {dialog === 'reset' && <ResetPasswordDialog employee={e} onClose={() => setDialog(null)} onReset={setNewPassword} />}
       {dialog === 'assign' && s && (
         <AssignDialog

@@ -10,11 +10,13 @@
     "start": "node --enable-source-maps dist/server.js",
     "seed": "tsx src/seed/run.ts",
     "create-admin": "tsx src/cli/createAdmin.ts",
+    "files-to-r2": "tsx src/cli/filesToR2.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa": "vitest run src/qa"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1193.0",
     "@delta-hrms/shared": "*",
     "cookie-parser": "1.4.7",
     "express": "5.3.0",

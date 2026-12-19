@@ -8,7 +8,7 @@ import { pingDatabase } from './db';
 import { authenticate } from './http/context';
 import { errorHandler, notFound } from './http/errors';
 import { HELMET_OPTIONS } from './http/headers';
-import { sameOriginOnly } from './http/security';
+import { forwardedOnly, sameOriginOnly } from './http/security';
 import { announcementRoutes } from './routes/announcements';
 import { attendanceRoutes } from './routes/attendance';
 import { auditRoutes } from './routes/audit';
@@ -54,7 +54,8 @@ export const PROTECTED_ROUTERS: readonly (readonly [prefix: string, router: Rout
 export interface AppOptions {
   /**
    * Serve the built web app as well (`npm start`). Off on Vercel, where Vercel serves those
-   * files itself and this server is only the API.
+   * files itself and this server is only the API; and off whenever PROXY_SECRET is set, which
+   * means the web app is on Vercel and this server is its API (docs/deploy-vps.md).
    */
   serveWeb?: boolean;
 }
@@ -84,6 +85,9 @@ export function createApp({ serveWeb = true }: AppOptions = {}) {
     const database = await pingDatabase();
     res.status(database ? 200 : 503).json({ ok: database, database: database ? 'connected' : 'unreachable', ms: Date.now() - started });
   });
+  // With the web app on Vercel, nothing below answers a request that did not come through it.
+  // The health check above stays open: it says nothing private, and a monitor has no secret.
+  if (config.proxySecret) api.use(forwardedOnly(config.proxySecret));
   api.use(publicRoutes);
 
   // Everything below requires a signed-in session.
@@ -95,7 +99,7 @@ export function createApp({ serveWeb = true }: AppOptions = {}) {
   app.use('/api', api);
 
   // One deployable in production: the API also serves the built web app.
-  if (serveWeb && config.isProduction && existsSync(WEB_DIST)) {
+  if (serveWeb && !config.proxySecret && config.isProduction && existsSync(WEB_DIST)) {
     // Built files are named after their contents, so a name never changes meaning: cache for a year.
     app.use('/assets', express.static(`${WEB_DIST}/assets`, { index: false, immutable: true, maxAge: '1y' }));
     // A missing built file is a 404, never the app page.

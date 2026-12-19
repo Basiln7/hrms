@@ -3,6 +3,10 @@
 This guide puts the HRMS on Vercel with the Vercel CLI. It takes about half an hour the first
 time, most of it creating the database.
 
+To keep the web app on Vercel and run the API on a server of your own (a VPS), with CVs of up
+to 10 MB and a database that accepts that server alone, see [deploy-vps.md](deploy-vps.md). It
+uses sections 1 to 3 of this guide.
+
 ## What runs where
 
 | Part | Where it runs | Built into |
@@ -10,6 +14,7 @@ time, most of it creating the database.
 | The web app (React) | Vercel's CDN | `.vercel/output/static` |
 | The API (Express) | One Vercel Function, every address under `/api`, Node.js 22 | `.vercel/output/functions/api.func` |
 | The records | Your MongoDB (MongoDB Atlas) | Nothing is stored on Vercel |
+| Photos and CVs | A private Cloudflare R2 bucket (section 2), or MongoDB without one | Nothing is stored on Vercel |
 
 The web app and the API share one address, so the session cookie belongs to that address
 alone and no cross-site (CORS) settings are needed.
@@ -33,7 +38,54 @@ on your own machine is exactly what goes live.
 4. **Connect → Drivers.** Copy the `mongodb+srv://` address and put the user's password in it.
    Percent-encode special characters in the password: `@` is `%40`, `#` is `%23`, `/` is `%2F`.
 
-## 2. The Vercel project
+## 2. Photos and CVs: a Cloudflare R2 bucket
+
+Recommended. Without it the files go into MongoDB, which works but fills the database: Atlas's
+free cluster has 512 MB in all. R2 charges nothing for downloads, and its free allowance is
+10 GB of storage a month and millions of requests (check Cloudflare's R2 pricing page for
+today's figures: the price per GB above that is due to rise in 2027).
+
+The bucket stays private. Nothing links to it: every photo and CV still comes and goes through
+the HRMS's API, which checks who is asking, checks each file's contents on the way in, checks
+its SHA-256 fingerprint on the way out, and writes CV downloads to the audit log. MongoDB keeps
+what each file is (name, type, size, fingerprint, who added it) and its key in the bucket.
+
+1. In the Cloudflare dashboard, **R2 object storage → Overview → Create bucket**. A name such as
+   `anyitems-hrms-files`. Under **Location**, the hint **Asia-Pacific (apac)** puts it near an
+   Atlas cluster in Mumbai (a hint is honoured only when the bucket is first created). A new
+   bucket is private: leave it so, and add no public access, r2.dev address or custom domain.
+2. On the same **Overview** page, under **Account Details**, select **Manage** next to **API
+   Tokens**, then **Create Account API token** (an account token is not tied to one person's
+   login). Permission **Object Read & Write**, applied to **this bucket only**. Copy the
+   **Access Key ID** and the **Secret Access Key**, which is shown only this once, and the
+   **Account ID** (32 characters; the S3 address is
+   `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`).
+3. Add the four settings in section 4: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY` (mark it **Sensitive**) and `R2_BUCKET`. All four, or none: the API
+   refuses to start with only some, and says which are missing. A bucket made in a jurisdiction
+   (**Specify jurisdiction** when creating it; it cannot be changed later) is reached only at
+   its own address: give it as `R2_ENDPOINT`, for the EU
+   `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`, in place of `R2_ACCOUNT_ID`.
+4. Redeploy. The function's log then says `Photos and CVs go to the R2 bucket "…"`.
+
+**Files already in MongoDB** (added before the bucket was set up) are still read from there.
+To move them, put the four R2 settings in the same settings file as `MONGODB_URI` (as in
+section 7, outside the repository) and run:
+
+```powershell
+npm run files-to-r2 -- --env C:\Users\<you>\anyitems-live.env
+```
+
+It copies each file, reads it back from the bucket and checks it, and only then takes it out of
+MongoDB. It can be run again at any time, also while people use the HRMS. It also deletes old
+files the bucket still holds that could not be deleted when they were replaced or removed (the
+API lists those in `file_leftovers` if the bucket was unreachable at that moment).
+
+Worth knowing: Atlas's backups no longer hold the files themselves, the bucket does; give
+**Preview** deployments a bucket of their own, or none (their files then go to their own
+database); and `npm run seed -- --reset` empties the database, not the bucket.
+
+## 3. The Vercel project
 
 In PowerShell, from the `hrms` folder:
 
@@ -56,7 +108,7 @@ round trips, so this matters more than anything else for speed.
 
 Use the **Pro** plan for a company: Vercel's Hobby plan is for personal, non-commercial use.
 
-## 3. The settings (Environment Variables)
+## 4. The settings (Environment Variables)
 
 | Name | Production | What it is |
 |---|---|---|
@@ -65,6 +117,8 @@ Use the **Pro** plan for a company: Vercel's Hobby plan is for personal, non-com
 | `WEB_ORIGIN` | only with your own domain | For example `https://hrms.yourcompany.com`. Without it, the project's Vercel addresses are used |
 | `SESSION_DAYS` | optional, `30` | How long "Keep me signed in" lasts |
 | `TRUST_PROXY` | leave it out | `1` by itself on Vercel: its edge sets the visitor's address |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_BUCKET` | recommended, with the next | The R2 bucket for photos and CVs (section 2) |
+| `R2_SECRET_ACCESS_KEY` | with the three above, mark it **Sensitive** | The R2 token's secret |
 
 Not needed: `NODE_ENV` (the build is production by itself), `PORT`, and any JWT or cookie
 secret. The HRMS has none (see [Security](#security-what-is-already-in-place)).
@@ -85,7 +139,7 @@ Atlas cluster or user, and `MONGODB_DB=delta_hrms_preview`), or none, in which c
 API answers 503. Vercel's Deployment Protection, on by default, keeps previews behind a Vercel
 sign-in.
 
-## 4. Try it on this machine first
+## 5. Try it on this machine first
 
 ```powershell
 npm run build:vercel
@@ -100,7 +154,7 @@ headers, the web app's files, and the API function. It plays Vercel's edge as we
 the visitor's address itself. The `--env` file holds the settings: point it at a database on
 your own machine, not the live one.
 
-## 5. Deploy
+## 6. Deploy
 
 ```powershell
 vercel
@@ -119,7 +173,7 @@ The CLI uploads this folder without any `.env` file, `node_modules`, the walkthr
 the 48 MB video (`.vercelignore`). On Vercel, the build stops before deploying to Production if
 `MONGODB_URI` is not set there.
 
-## 6. The first Admin
+## 7. The first Admin
 
 The web app has no setup page: it only signs people in. The company and its first Admin are
 created once, from your own machine, straight into the Atlas database:
@@ -162,6 +216,9 @@ works only while the database has nobody in it.
   `nosniff`, `Referrer-Policy: no-referrer` and the rest of helmet's set. They are the same on
   the API's answers and on the web app's files, because the build asks helmet for them.
 - **Nothing private is cached:** every API answer is `Cache-Control: no-store`.
+- **Files:** the R2 bucket is private and reached only by the API, with a token limited to that
+  bucket. A file is checked by its contents when it arrives and by its SHA-256 when it is sent:
+  one changed in the bucket is not sent.
 - **Nothing private is logged:** errors never show a stack trace to the browser, and the
   database address is never printed, not even when it cannot be reached.
 - **Settings are checked:** production refuses to start without `MONGODB_URI`, and the logs warn
@@ -174,6 +231,11 @@ works only while the database has nobody in it.
 
 - **An answer can be at most 4.5 MB on Vercel.** The attendance records export allows up to 92
   days; with several hundred people, export a month at a time.
+- **A request can be at most 4.5 MB too**, which is why a CV is at most 4 MB here (10 MB with
+  the API on a VPS) and a photo 1 MB.
+- **Photos and CVs** go to the R2 bucket when it is set up (section 2), otherwise into
+  MongoDB, because a function keeps no files. In MongoDB, count them in the database's size:
+  the free M0 cluster has 512 MB in all.
 - **A request can run for 30 seconds** (`maxDuration` in the function's settings).
 - **The first request to a new instance** connects to Atlas and checks the indexes, which adds
   about a second. Later requests reuse the connection.

@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { config } from '../config';
 import { db, isDuplicateKey } from '../db';
 import { forbidden, tooManyRequests } from './errors';
+import { PROXY_SECRET_HEADER } from './headers';
 
 /**
  * Cross-site request forgery guard. The session is a cookie, so a page on another site
@@ -17,6 +18,23 @@ export function sameOriginOnly(req: Request, _res: Response, next: NextFunction)
   const self = `${req.protocol}://${req.get('host')}`;
   if (origin === self || config.webOrigins.includes(origin)) return next();
   throw forbidden('This request came from a site that is not allowed.');
+}
+
+/**
+ * Answers only requests that came through the web app's host (Vercel), which adds the secret to
+ * each one it forwards (docs/deploy-vps.md). Anyone reaching this server's own address directly
+ * is refused before anything else is read: a caller there could also claim any visitor address
+ * in the forwarded headers, and with it start a fresh count of sign-in attempts on every try.
+ * The two digests are compared in constant time, so the answer's timing gives the secret away
+ * no faster than guessing it.
+ */
+export function forwardedOnly(secret: string) {
+  const expected = createHash('sha256').update(secret).digest();
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const given = createHash('sha256').update(req.get(PROXY_SECRET_HEADER) ?? '').digest();
+    if (timingSafeEqual(given, expected)) return next();
+    throw forbidden('This API answers only through the HRMS’s web address.', 'not_forwarded');
+  };
 }
 
 const WINDOW_MS = 15 * 60 * 1000;

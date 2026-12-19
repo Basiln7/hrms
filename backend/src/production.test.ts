@@ -81,6 +81,15 @@ describe('what a production server warns about', () => {
     expect(warn({ trustProxy: 0 })).toEqual([expect.stringMatching(/^TRUST_PROXY is not set\./)]);
   });
 
+  it('behind Vercel and Caddy, fewer than two proxies: every visitor would share Vercel’s address', () => {
+    const forwarded = { proxySecret: 'x'.repeat(40) };
+    expect(warn({ ...forwarded, trustProxy: 1 })).toEqual([expect.stringMatching(/^TRUST_PROXY is below 2. Behind Vercel and the HTTPS proxy on this server \(Caddy\), set it to 2/)]);
+    expect(warn({ ...forwarded, trustProxy: 0 })).toEqual([expect.stringMatching(/^TRUST_PROXY is below 2./)]);
+    expect(warn({ ...forwarded, trustProxy: 2 })).toEqual([]);
+    // The secret is never repeated.
+    expect(warn({ ...forwarded, trustProxy: 1 }).join(' ')).not.toContain('xxxx');
+  });
+
   it('a setup code left over from when there was a setup page, which nothing uses now', () => {
     expect(warn({}, true)).toEqual([expect.stringMatching(/^SETUP_CODE is set, and nothing uses it any more/)]);
   });

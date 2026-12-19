@@ -12,6 +12,7 @@ import { useToast } from '../context/ToastContext';
 import { api, fieldsOf, messageOf } from '../lib/api';
 import { dayDate, shortDate } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
+import { PersonDocuments } from './people/PersonDocuments';
 
 const THEMES: { mode: ThemeMode; label: string; icon: typeof Sun }[] = [
   { mode: 'light', label: 'Light', icon: Sun },
@@ -123,7 +124,7 @@ export default function Profile() {
           <section className="card" aria-labelledby="profile-me">
             <div className="card-head">
               <div className="person">
-                <Avatar name={employee.name} size={52} />
+                <Avatar name={employee.name} person={employee} size={52} />
                 <div className="person-main">
                   <b id="profile-me">{employee.name}</b>
                   <span>{employee.designation || 'No designation set'}</span>
@@ -148,8 +149,9 @@ export default function Profile() {
               <Fact label="Last signed in" value={employee.lastLoginAt ? shortDate(employee.lastLoginAt, company.timeZone) : null} none="Never" />
               <Fact label="What this role can do" value={ROLE_INFO[employee.role].summary} />
             </dl>
+            <PersonDocuments person={employee} mayChange={false} mine />
             <p className="note" style={{ marginTop: 16 }}>
-              These details are kept by HR. Ask HR to correct anything wrong.
+              These details, your photo and your CV are kept by HR. Ask HR to correct anything wrong.
             </p>
           </section>
 

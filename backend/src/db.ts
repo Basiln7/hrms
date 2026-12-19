@@ -1,4 +1,4 @@
-import { MongoClient, type Collection } from 'mongodb';
+import { MongoClient, type Binary, type Collection } from 'mongodb';
 import type { AccountEntry, Announcement, AttendanceBreak, AttendanceHistoryEntry, AuditEvent, CorrectionRequest, Department, Employee, Holiday, HolidayCalendar, LeaveBooking, LeavePolicy, LeaveRequest, LeaveType, LocalDate, Schedule, ScheduleAssignment } from '@delta-hrms/shared';
 
 /** How a record is stored: the app's `id` is MongoDB's `_id`, so ids are unique by construction. */
@@ -16,8 +16,8 @@ export interface SessionDoc {
 }
 
 /**
- * Sign-in attempts in the current window, counted per address and email (or per person, or per
- * address for the setup code). `_id` is a SHA-256 of that key, so the collection holds no email
+ * Sign-in attempts in the current window, counted per address and email (or per person, for the
+ * current password asked when changing it). `_id` is a SHA-256 of that key, so the collection holds no email
  * or address. MongoDB removes a document by itself once its window is over.
  */
 export interface LoginAttemptDoc {
@@ -102,6 +102,48 @@ export interface AnnouncementReadDoc {
 
 export const attendanceId = (employeeId: string, date: LocalDate) => `${employeeId}|${date}`;
 
+export type EmployeeFileKind = 'photo' | 'cv';
+
+/**
+ * A person's profile photo or CV. `_id` is "<employeeId>|<kind>", so a person has at most one of
+ * each and a new one replaces the old in one write. Never on the server's disk: the HRMS also runs
+ * where there is no lasting disk (Vercel). The bytes are either here (`data`), backed up with
+ * everything else, or in the R2 bucket under `objectKey` when R2 is set up (D107, storage.ts).
+ * A file is at most a few MB, well inside a document's 16 MB.
+ */
+export interface EmployeeFileDoc {
+  _id: string;
+  employeeId: string;
+  kind: EmployeeFileKind;
+  /** Changes with every new file; a photo's address carries it. */
+  version: string;
+  name: string;
+  /** What the file is, as found from its first bytes when it arrived. Never what the sender claimed. */
+  contentType: string;
+  size: number;
+  /** Checked again whenever the file is read: bytes that do not match are not sent. */
+  sha256: string;
+  /** The bytes, when the file is kept in MongoDB. */
+  data?: Binary;
+  /** The file's key in the R2 bucket, when it is kept there. */
+  objectKey?: string;
+  uploadedAt: string;
+  uploadedBy: { id: string; name: string } | null;
+}
+
+export const employeeFileId = (employeeId: string, kind: EmployeeFileKind) => `${employeeId}|${kind}`;
+
+/**
+ * A file in the R2 bucket that should have been deleted (a replaced or removed photo or CV) but
+ * could not be at the time. `npm run files-to-r2` deletes them; until then they are listed here,
+ * never forgotten: a CV is personal.
+ */
+export interface FileLeftoverDoc {
+  /** The key in the bucket. */
+  _id: string;
+  at: string;
+}
+
 export interface Collections {
   employees: Collection<Doc<Account>>;
   departments: Collection<DepartmentDoc>;
@@ -123,6 +165,9 @@ export interface Collections {
   leaveRequests: Collection<Doc<LeaveRequest>>;
   announcements: Collection<Doc<Announcement>>;
   announcementReads: Collection<AnnouncementReadDoc>;
+  /** Profile photos and CVs. Read one at a time, by id; never listed with their bytes. */
+  employeeFiles: Collection<EmployeeFileDoc>;
+  fileLeftovers: Collection<FileLeftoverDoc>;
   sessions: Collection<SessionDoc>;
   /** Kept in the database, not in memory, so the limit holds across servers and serverless instances. */
   loginAttempts: Collection<LoginAttemptDoc>;
@@ -168,6 +213,8 @@ export async function connect(uri: string, dbName: string, options: ConnectOptio
     leaveRequests: database.collection('leave_requests'),
     announcements: database.collection('announcements'),
     announcementReads: database.collection('announcement_reads'),
+    employeeFiles: database.collection('employee_files'),
+    fileLeftovers: database.collection('file_leftovers'),
     sessions: database.collection('sessions'),
     loginAttempts: database.collection('login_attempts'),
     meta: database.collection('meta'),
@@ -217,6 +264,8 @@ export async function connect(uri: string, dbName: string, options: ConnectOptio
     // Who has read an announcement; what a person has read is found by id.
     collections.announcementReads.createIndex({ announcementId: 1 }),
     collections.announcementReads.createIndex({ employeeId: 1 }),
+    // A person's files, without reading anyone else's.
+    collections.employeeFiles.createIndex({ employeeId: 1 }),
     // A person's days in order (their calendar, their open day), and everyone's on one date (the daily view).
     collections.attendanceDays.createIndex({ employeeId: 1, date: 1 }),
     collections.attendanceDays.createIndex({ date: 1 }),
